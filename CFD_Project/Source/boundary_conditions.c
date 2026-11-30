@@ -81,7 +81,7 @@ int boundary_update_element_value(Boundary* boundary, Materials* materials_struc
 	// ------------
 	// GET VALUES
 	// ------------
-	Material* material = materials_struct->material_array[boundary->element->material_id - 1];
+	Material* material = materials_find_by_id(materials_struct, boundary->element->material_id);
 	if (material == NULL) return 1;
 	float density = material->density;
 	float cp = material->specific_heat;

@@ -49,7 +49,7 @@ int interface_update_element_value(Interface* interface, Materials* materials_st
 	// ------------
 	// GET VALUES
 	// ------------
-	Material* material = materials_struct->material_array[interface->element_1->material_id - 1];
+	Material* material = materials_find_by_id(materials_struct, interface->element_1->material_id);
 	if (material == NULL) return 1;
 	float density = material->density;
 	float cp = material->specific_heat;
