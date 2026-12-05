@@ -172,7 +172,11 @@ int face_calc_area(Face* face) {
 
 		}
 
-		face->area = calc_area(positions_matrix, type);
+		if (calc_area(positions_matrix, type, &face->area) == 1) {
+			free(nodes_position);
+			free(positions_matrix);
+			return 1;
+		}
 
 		// Free memory and return 0 for all correct
 		free(nodes_position);

@@ -186,14 +186,19 @@ int element_volume(Element* element_struct) {
 	/// -----------------------------------------
 	/// CALCULATE AND FREE
 	/// -----------------------------------------
-	element_struct->volume = calc_volume(positions_matrix, type);
+	if (calc_volume(positions_matrix, type, &element_struct->volume) == 1) {
+		free(positions_matrix);
+		positions_matrix = NULL;
+		free(nodes_position);
+		nodes_position = NULL;
+		return 1;
+
+	}
 
 	free(positions_matrix);
 	positions_matrix = NULL;
 	free(nodes_position);
 	nodes_position = NULL;
-	new_value = NULL;
-
 
 
 	return 0;
@@ -326,6 +331,9 @@ int elements_fill(Elements* elements_struct, int* elements_data, int n_elements,
 			return 1;
 		}
 	}
+
+
+	return 0;
 
 }
 

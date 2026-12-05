@@ -45,7 +45,7 @@
     <ClCompile Include="Source\materials.c">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="Source\math_test.c">
+    <ClCompile Include="Source\aux_math.c">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="Source\solver_config.c">
@@ -77,7 +77,7 @@
     <ClInclude Include="Headers\materials.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="Headers\math_test.h">
+    <ClInclude Include="Headers\aux_math.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="Headers\solver_config.h">

@@ -350,13 +350,15 @@ TEST(Face_Test, Face_Calc_Area) {
 
 
 
-	Nodes* nodes_3d = (Nodes*)malloc(sizeof(Nodes));
-	nodes_fill(nodes_3d, nodes_data_3d, 12);
+	Nodes nodes_3d;
+	nodes_fill(&nodes_3d, nodes_data_3d, 12);
 
-	Elements* elements_3d = (Elements*)malloc(sizeof(Elements));
-	elements_fill(elements_3d, elements_data_3d, 2, ELEMENT_HEXA, nodes_3d);
+	Elements elements_3d;
+	int elements_fill_response = elements_fill(&elements_3d, elements_data_3d, 2, ELEMENT_HEXA, &nodes_3d);
+	EXPECT_EQ(elements_fill_response, 0);
 
-	Faces* faces_3d = faces_create_from_elements(elements_3d);
+	Faces* faces_3d = faces_create_from_elements(&elements_3d);
+	EXPECT_NE(faces_3d, nullptr);
 
 	int function_return = face_calc_area(&faces_3d->face_array[0]);
 
