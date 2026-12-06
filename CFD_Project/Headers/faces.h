@@ -102,8 +102,15 @@ Faces* faces_create_from_elements(Elements* elements);
 Face** faces_sort(Faces* faces);
 
 
-
+/// <summary>
+/// Seaches for the "Face" with the corresponding "id".
+/// </summary>
+/// <param name="faces_struct">"Faces_Struct" where the "face" will be searched</param>
+/// <param name="face_id">id to find</param>
+/// <returns></returns>
 Face* faces_search_id(Faces* faces_struct, int face_id);
+
+
 
 
 

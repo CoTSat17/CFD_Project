@@ -1,4 +1,5 @@
 #include <boundary_conditions.h>
+int compare_descending_2(const void* a, const void* b);
 
 
 int boundary_create(Face* face, Boundary* memory_position) {
@@ -99,6 +100,67 @@ int boundary_update_element_value(Boundary* boundary, Materials* materials_struc
 
 
 
+Boundary* boundary_find_by_id(Boundaries* boundaries_struct, int nodes_id[], int n_nodes) {
+	// ------------
+	// CHECK INPUTS
+	// ------------
+	if (boundaries_struct == NULL || 
+		boundaries_struct->boundary_array == NULL ||
+		boundaries_struct->n_boundaries <= 0||
+		nodes_id == NULL || 
+		n_nodes <= 0) return NULL;
+
+
+	// ------------
+	// SORT THE IDS
+	// ------------
+	qsort(nodes_id, n_nodes, sizeof(int), compare_descending_2);
+
+	// ----------------------------
+	// SEARCH THROUGH EACH BOUNDARY
+	// ----------------------------
+
+	Boundary* boundary;
+	for (int i = 0; i < boundaries_struct->n_boundaries; i++) {
+		// Get the array
+		boundary = &boundaries_struct->boundary_array[i];
+
+		// Check boundary
+		if (boundary->element == NULL ||
+			boundary->element->element_type == NULL ||
+			boundary->face == NULL ||
+			boundary->face->nodes_id_sorted == NULL) {
+			continue;
+		}
+
+
+		// Check if n_nodes is the same in this boundary
+		if (boundary->element->element_type->node_per_face != n_nodes) continue;
+
+		// If n_nodes are equal get the nodes form the Boudnary
+		int* boundary_nodes_id = boundary->face->nodes_id_sorted;
+		// Compare the ids
+		int equal = 1;
+		for (int j = 0; j < n_nodes; j++) {
+			if (nodes_id[j] != boundary_nodes_id[j]) {
+				equal = 0;
+				break;
+			}
+		}
+		// Check if all nodes where equal (equal = 1)
+		if (equal) return boundary;
+
+
+
+	}
+
+	return NULL;
+
+}
+
+
+
+
 
 void boundaries_destroy(Boundaries** boundaries_struct) {
 	// ------------
@@ -151,3 +213,18 @@ int boundaries_update_element_value(Boundaries* boundaries, Materials* materials
 
 	return 0;
 }
+
+
+
+
+
+
+
+/// <summary>
+/// Used in qsort for a int array.
+/// </summary>
+int compare_descending_2(const void* a, const void* b)
+{
+	return *(int*)b - *(int*)a;
+}
+

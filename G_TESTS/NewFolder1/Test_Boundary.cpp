@@ -389,3 +389,96 @@ TEST(Boundary_Test, Boundaries_Update_Element_Value) {
 }
 
 
+
+
+TEST(Boundary_Test, boundary_Find_By_Id) {
+	float nodes_data[] = {	1.0,	0.0,	0.0,	0.0,
+							2.0,	1.0,	0.0,	0.0,
+							3.0,	0.0,	1.0,	0.0,
+							4.0,	1.0,	1.0,	0.0 };
+
+	int elements_data[] = { 1,	1,	2,	4,	3 };
+
+	Nodes nodes;
+	nodes_fill(&nodes, nodes_data, 4);
+
+	Elements elements;
+	elements_fill(&elements, elements_data, 1, ELEMENT_QUAD, &nodes);
+
+	Faces* faces = faces_create_from_elements(&elements);
+
+
+	Interfaces* interfaces = NULL;
+	Boundaries* boundaries = NULL;
+	int faces_clasify_result = faces_clasify(faces, &interfaces, &boundaries);
+	EXPECT_EQ(faces_clasify_result, 0);
+
+
+	// TESTS
+	int nodes_ids[] = { 1, 2 };
+	Boundary* found_boundary = boundary_find_by_id(boundaries, nodes_ids, 2);
+	EXPECT_NE(found_boundary, nullptr);
+	EXPECT_EQ(found_boundary->element->id, 1);
+	EXPECT_EQ(found_boundary->face->nodes_id_sorted[0], 2);
+	EXPECT_EQ(found_boundary->face->nodes_id_sorted[1], 1);
+}
+
+
+
+
+TEST(Boundary_Test, boundary_Find_By_Id_ErrorHandeling) {
+	float nodes_data[] = { 1.0,	0.0,	0.0,	0.0,
+							2.0,	1.0,	0.0,	0.0,
+							3.0,	0.0,	1.0,	0.0,
+							4.0,	1.0,	1.0,	0.0 };
+
+	int elements_data[] = { 1,	1,	2,	4,	3 };
+
+	Nodes nodes;
+	nodes_fill(&nodes, nodes_data, 4);
+
+	Elements elements;
+	elements_fill(&elements, elements_data, 1, ELEMENT_QUAD, &nodes);
+
+	Faces* faces = faces_create_from_elements(&elements);
+
+
+	Interfaces* interfaces = NULL;
+	Boundaries* boundaries = NULL;
+	int faces_clasify_result = faces_clasify(faces, &interfaces, &boundaries);
+	EXPECT_EQ(faces_clasify_result, 0);
+
+
+	// TESTS
+	int nodes_ids[] = { 1, 2 };
+	Boundary* found_boundary = boundary_find_by_id(NULL, nodes_ids, 2);
+	EXPECT_EQ(found_boundary, nullptr);
+
+	found_boundary = boundary_find_by_id(boundaries, NULL, -99);
+	EXPECT_EQ(found_boundary, nullptr);
+
+	int n_boundaries = boundaries->n_boundaries;
+	boundaries->n_boundaries = -99;
+	found_boundary = boundary_find_by_id(boundaries, nodes_ids, 2);
+	EXPECT_EQ(found_boundary, nullptr);
+
+	boundaries->n_boundaries = n_boundaries;
+	Boundary* boundary_array = boundaries->boundary_array;
+	boundaries->boundary_array = NULL;
+	found_boundary = boundary_find_by_id(boundaries, nodes_ids, 2);
+	EXPECT_EQ(found_boundary, nullptr);
+
+
+	boundaries->boundary_array = boundary_array;
+	nodes_ids[0] = 99;
+	found_boundary = boundary_find_by_id(boundaries, nodes_ids, 2);
+	EXPECT_EQ(found_boundary, nullptr);
+
+
+	nodes_ids[0] = 1;
+	boundaries->boundary_array[0].element = NULL;
+	boundaries->boundary_array[1].element = NULL;
+	boundaries->boundary_array[2].element = NULL;
+	found_boundary = boundary_find_by_id(boundaries, nodes_ids, 2);
+	EXPECT_EQ(found_boundary, nullptr);
+}

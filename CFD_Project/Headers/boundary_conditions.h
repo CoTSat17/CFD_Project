@@ -61,6 +61,20 @@ int boundary_calculate_flux(Boundary* boundary);
 int boundary_update_element_value(Boundary* boundary, Materials* materials_struct, float dt);
 
 
+
+/// <summary>
+/// Finds the "Boundary" with the corresponding "nodes id"'s
+/// </summary>
+/// <param name="boundaries_struct">Struct where the "boundary" will be searched</param>
+/// <param name="nodes_id">Array of node_ids</param>
+/// <param name="n_nodes">Number of nodes in the Boudnary</param>
+/// <returns>Pointer to the boundary if found || NULL if not found or error</returns>
+Boundary* boundary_find_by_id(Boundaries* boundaries_struct, int nodes_id[], int n_nodes);
+
+
+
+
+
 typedef struct Boundaries {
 	Boundary* boundary_array;
 	int n_boundaries;

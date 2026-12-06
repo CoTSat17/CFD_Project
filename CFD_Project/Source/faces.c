@@ -411,6 +411,12 @@ int sort_face_pointers(const void* a, const void* b) {
 
 
 Face* faces_search_id(Faces* faces_struct, int face_id) {
+	// ------------
+	// CHECK INPUTS
+	// ------------
+	if (faces_struct == NULL || face_id >= faces_struct->n_faces) return NULL;
+
+	// FIND
 	return &faces_struct->face_array[face_id - 1];
 
 
