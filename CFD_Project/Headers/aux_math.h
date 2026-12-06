@@ -1,4 +1,4 @@
-#pragma once
+	#pragma once
 #include <stdlib.h>
 #include <math.h>
 
@@ -18,6 +18,15 @@ typedef struct Matrix {
 /// <param name="n_row">Number of rows</param>
 /// <returns>Pointer to the new Matrix  || NULL if error</returns>
 Matrix* matrix_create(float values[], int n_col, int n_row);
+
+
+
+/// <summary>
+/// Checks if the matrix is valid
+/// </summary>
+/// <param name="matrix">Matrix to check</param>
+/// <returns> 0: OK  ||  1: ERROR </returns>
+static int matrix_is_valid(const Matrix* matrix);
 
 
 /// <summary>

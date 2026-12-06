@@ -8,10 +8,14 @@ Matrix* matrix_create(float values[], int n_col, int n_row) {
 	/// -------------
 	if (values == NULL || n_col <= 0 || n_row <= 0) return NULL;
 
+	// Check allocation size overflow
+	if ((size_t)n_col > (SIZE_MAX - sizeof(Matrix)) / sizeof(float) / (size_t)n_row) return NULL;
+
 	/// ---------------
 	/// ALLOCATE MEMORY
 	/// ---------------
 	/// Allocate memory for: Matrix struct + values array
+
 	Matrix* matrix = (Matrix*)malloc(sizeof(Matrix) + n_col * n_row * sizeof(float));
 	if (matrix == NULL) return NULL;
 
@@ -29,12 +33,26 @@ Matrix* matrix_create(float values[], int n_col, int n_row) {
 
 
 	for (int i = 0; i < n_row * n_col; i++) { 
-		*next_value = values[i];
-		next_value++;
+		matrix->values[i] = values[i];
 	}
 
 	return matrix;
 }
+
+
+
+
+static int matrix_is_valid(const Matrix* matrix) {
+	if (matrix == NULL) return 0;
+	if (matrix->values == NULL) return 0;
+	if (matrix->n_col <= 0 || matrix->n_row <= 0) return 0;
+
+	return 1;
+}
+
+
+
+
 
 
 
@@ -52,7 +70,7 @@ Matrix* matrix_product(Matrix* matrix_1, Matrix* matrix_2) {
 	/// ------------------------
 	/// CHECK INPUTS
 	/// ------------------------
-	if (matrix_1 == NULL || matrix_2 == NULL) return NULL;
+	if (!matrix_is_valid(matrix_1) || !matrix_is_valid(matrix_2)) return NULL;
 
 
 	/// ------------------------
@@ -77,10 +95,10 @@ Matrix* matrix_product(Matrix* matrix_1, Matrix* matrix_2) {
 	/// Calculate new values
 	/// -------------------
 
-	float value;
+	
 	for (int i = 0; i < new_mat_rows; i++) {
 		for (int j = 0; j < new_mat_cols; j++) {
-			value = 0;
+			float value = 0.0f;
 
 			for (int k = 0; k < matrix_1->n_col; k++) {
 				value += matrix_value(matrix_1,i, k) * matrix_value(matrix_2, k, j);
@@ -113,7 +131,7 @@ Matrix* matrix_transpose(Matrix* matrix) {
 	/// ------------------------
 	/// CHECK INPUTS
 	/// ------------------------
-	if (matrix == NULL) return NULL;
+	if (!matrix_is_valid(matrix)) return NULL;
 
 	/// ------------------------
 	/// ALLOCATE MEMORY FOR NEW MATRIX

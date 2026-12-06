@@ -79,6 +79,8 @@ void materials_destroy(Materials** materials_struct) {
 		free((*materials_struct)->material_array[i]);
 		(*materials_struct)->material_array[i] = NULL;
 	}
+	free((*materials_struct)->material_array);
+	(*materials_struct)->material_array = NULL;
 
 	// -----------------------
 	// DESTROY MATERIALS STRUCT

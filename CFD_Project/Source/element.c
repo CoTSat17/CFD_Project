@@ -131,7 +131,7 @@ int element_volume(Element* element_struct) {
 	/// ------------
 	/// CHECK INPUTS
 	/// ------------
-	if (element_struct == NULL) {
+	if (element_struct == NULL || element_struct->element_type == NULL || element_struct->nodes == NULL) {
 		return 1;
 	}
 
@@ -150,6 +150,10 @@ int element_volume(Element* element_struct) {
 	float* new_value = nodes_position;
 
 	for (int node = 0; node < n_nodes; node++) {
+		if (element_struct->nodes[node] == NULL) {
+			free(nodes_position);
+			return 1;
+		}
 		*new_value = element_struct->nodes[node]->position.x;
 		new_value++;
 		*new_value = element_struct->nodes[node]->position.y;
@@ -160,6 +164,10 @@ int element_volume(Element* element_struct) {
 
 	// SAVE VALUES AS MATRIX
 	Matrix* positions_matrix = matrix_create(nodes_position, 3, n_nodes);
+	if (positions_matrix == NULL) {
+		free(nodes_position);
+		return 1;
+	}
 
 
 	/// -----------------------------------------
@@ -179,6 +187,7 @@ int element_volume(Element* element_struct) {
 			type = HEX8;
 			break;
 		default:
+			free(nodes_position);
 			return 1;
 
 	}
@@ -316,7 +325,7 @@ int elements_fill(Elements* elements_struct, int* elements_data, int n_elements,
 
 		// Read the idexes and find the Node
 		Node** element_nodes = (Node**)malloc(sizeof(Node*) * element_size);
-		if (element_nodes == NULL) return NULL;
+		if (element_nodes == NULL) return 1;
 
 		for (int j = 0; j < element_size; j++) {
 			element_nodes[j] = nodes_search_id(nodes_list, elements_data[i * (element_size +1)+ j + 1]);
@@ -325,6 +334,7 @@ int elements_fill(Elements* elements_struct, int* elements_data, int n_elements,
 		// Asign the new element to the elements array
 		elements_struct->elements[i] = element_create(element_nodes, element_type, elements_data[(element_size + 1) * i]);
 		elements_struct->n_elements++;
+		free(element_nodes);
 		// Chech for error
 		if (elements_struct->elements[i] == NULL) {
 			elements_clear(elements_struct);
