@@ -427,7 +427,7 @@ TEST(Boundary_Test, boundary_Find_By_Id) {
 
 
 TEST(Boundary_Test, boundary_Find_By_Id_ErrorHandeling) {
-	float nodes_data[] = { 1.0,	0.0,	0.0,	0.0,
+	float nodes_data[] = {	1.0,	0.0,	0.0,	0.0,
 							2.0,	1.0,	0.0,	0.0,
 							3.0,	0.0,	1.0,	0.0,
 							4.0,	1.0,	1.0,	0.0 };
@@ -481,4 +481,120 @@ TEST(Boundary_Test, boundary_Find_By_Id_ErrorHandeling) {
 	boundaries->boundary_array[2].element = NULL;
 	found_boundary = boundary_find_by_id(boundaries, nodes_ids, 2);
 	EXPECT_EQ(found_boundary, nullptr);
+}
+
+
+
+
+
+
+TEST(Boundary_Test, Boundaries_Update) {
+
+	// INIT
+	float nodes_data[] = {	1.0,	0.0,	0.0,	0.0,
+							2.0,	1.0,	0.0,	0.0,
+							3.0,	0.0,	1.0,	0.0,
+							4.0,	1.0,	1.0,	0.0 };
+
+	int elements_data[] = { 1,	1,	2,	4,	3 };
+
+	Nodes nodes;
+	nodes_fill(&nodes, nodes_data, 4);
+
+	Elements elements;
+	elements_fill(&elements, elements_data, 1, ELEMENT_QUAD, &nodes);
+
+	Faces* faces = faces_create_from_elements(&elements);
+
+
+	Interfaces* interfaces = NULL;
+	Boundaries* boundaries = NULL;
+	int faces_clasify_result = faces_clasify(faces, &interfaces, &boundaries);
+	EXPECT_EQ(faces_clasify_result, 0);
+
+
+	// SETUP
+	int nodes_1[] = {1, 2};
+	int nodes_2[] = {1, 3};
+	int* nodes_id[] = { nodes_1, nodes_2 };
+	int n_nodes[] = {2 , 2};
+
+	// TESTS
+	int response = boundaries_update(boundaries, DIRICHLET, 99.0, nodes_id, n_nodes, 2);
+	EXPECT_EQ(response, 0);
+
+	EXPECT_EQ(boundaries->boundary_array[0].BC_type, DIRICHLET);
+	EXPECT_EQ(boundaries->boundary_array[1].BC_type, DIRICHLET);
+	EXPECT_EQ(boundaries->boundary_array[0].fixed_value, 99.0);
+	EXPECT_EQ(boundaries->boundary_array[1].fixed_value, 99.0);
+
+
+	response = boundaries_update(boundaries, NEUMAN, -99.0, nodes_id, n_nodes, 2);
+	EXPECT_EQ(response, 0);
+
+	EXPECT_EQ(boundaries->boundary_array[0].BC_type, NEUMAN);
+	EXPECT_EQ(boundaries->boundary_array[1].BC_type, NEUMAN);
+	EXPECT_EQ(boundaries->boundary_array[0].fixed_value, -99.0);
+	EXPECT_EQ(boundaries->boundary_array[1].fixed_value, -99.0);
+
+}
+
+
+
+TEST(Boundary_Test, Boundaries_Update_ErrorHandeling) {
+
+	// INIT
+	float nodes_data[] = {	1.0,	0.0,	0.0,	0.0,
+							2.0,	1.0,	0.0,	0.0,
+							3.0,	0.0,	1.0,	0.0,
+							4.0,	1.0,	1.0,	0.0 };
+
+	int elements_data[] = { 1,	1,	2,	4,	3 };
+
+	Nodes nodes;
+	nodes_fill(&nodes, nodes_data, 4);
+
+	Elements elements;
+	elements_fill(&elements, elements_data, 1, ELEMENT_QUAD, &nodes);
+
+	Faces* faces = faces_create_from_elements(&elements);
+
+
+	Interfaces* interfaces = NULL;
+	Boundaries* boundaries = NULL;
+	int faces_clasify_result = faces_clasify(faces, &interfaces, &boundaries);
+	EXPECT_EQ(faces_clasify_result, 0);
+
+
+	// SETUP
+	int nodes_1[] = { 1, 2 };
+	int nodes_2[] = { 1, 3 };
+	int* nodes_id[] = { nodes_1, nodes_2 };
+	int n_nodes[] = { 2 , 2 };
+
+	// TESTS
+	int response = boundaries_update(NULL, DIRICHLET, 99.0, nodes_id, n_nodes, 2);
+	EXPECT_EQ(response, 1);
+
+	response = boundaries_update(boundaries, N_BOUNDARIES, 99.0, nodes_id, n_nodes, 2);
+	EXPECT_EQ(response, 1);
+
+	response = boundaries_update(boundaries, DIRICHLET, 99.0, NULL, n_nodes, 2);
+	EXPECT_EQ(response, 1);
+
+	response = boundaries_update(boundaries, DIRICHLET, 99.0, nodes_id, NULL, 2);
+	EXPECT_EQ(response, 1);
+
+	response = boundaries_update(boundaries, DIRICHLET, 99.0, nodes_id, n_nodes, -2);
+	EXPECT_EQ(response, 1);
+
+	nodes_id[0] = NULL;
+	response = boundaries_update(boundaries, DIRICHLET, 99.0, nodes_id, n_nodes, 2);
+	EXPECT_EQ(response, 1);
+
+	nodes_1[1] = 99;
+	nodes_id[0] = nodes_1;
+	response = boundaries_update(boundaries, DIRICHLET, 99.0, nodes_id, n_nodes, 2);
+	EXPECT_EQ(response, 1);
+
 }

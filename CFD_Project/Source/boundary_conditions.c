@@ -220,6 +220,40 @@ int boundaries_update_element_value(Boundaries* boundaries, Materials* materials
 
 
 
+int boundaries_update(Boundaries* boundaries, Boundary_Type bc_type, float value, int* nodes_id[], int n_nodes[], int n_boundaries) {
+	// ------------
+	// CHECK INPUTS
+	// ------------
+	if (boundaries == NULL ||
+		bc_type >= N_BOUNDARIES ||
+		nodes_id == NULL ||
+		n_nodes == NULL ||
+		n_boundaries <= 0)
+		return 1;
+
+	// --------------------------
+	// FIND EACH BC AND UPDATE IT
+	// --------------------------
+	for (int i = 0; i < n_boundaries; i++) {
+		// Find the boundary condition
+		Boundary* found_boundary = boundary_find_by_id(boundaries, nodes_id[i], n_nodes[i]);
+		if (found_boundary == NULL) return 1;
+
+		// Update Boundary condition
+		if (boundary_update(found_boundary, bc_type, value) == 1) return 1;
+	}
+
+
+	return 0;
+}
+
+
+
+
+
+
+
+
 /// <summary>
 /// Used in qsort for a int array.
 /// </summary>

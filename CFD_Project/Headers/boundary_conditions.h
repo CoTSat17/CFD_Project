@@ -107,3 +107,18 @@ int boundaries_calculate_flux(Boundaries* boundaries);
 /// <param name="dt">Time delta in each calculation</param>
 /// <returns> 0: OK  ||  1: ERROR </returns>
 int boundaries_update_element_value(Boundaries* boundaries, Materials* materials_struct, float dt);
+
+
+
+/// <summary>
+/// Updates the characteristics of the boundaries
+/// </summary>
+/// <param name="boundaries">Boundaries struct to be updated</param>
+/// <param name="bc_type">The new type of boundary condition</param>
+/// <param name="value">The new value for the boundary condition</param>
+/// <param name="nodes_id">Array of arrays, each one containing the nodes that form the face to be updated</param>
+/// <param name="n_nodes">Array, each value indicates the number of nodes of each face </param>
+/// <param name="n_boundaries">Number of boundaries to update </param>
+/// <returns> 0: OK  ||  1: ERROR </returns>
+int boundaries_update(Boundaries* boundaries, Boundary_Type bc_type, float value, int* nodes_id[], int n_nodes[], int n_boundaries);
+
