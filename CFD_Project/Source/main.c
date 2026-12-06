@@ -2,28 +2,31 @@
 
 int main() {
 
-	Nodes* nodes = (Nodes*)malloc(sizeof(Nodes));
-	Elements* elements = (Elements*)malloc(sizeof(Elements));
-	Materials* materials_struct = (Materials*)malloc(sizeof(Materials));
-	Solver_Config* solver_struct = (Solver_Config*)malloc(sizeof(Solver_Config));
+	Nodes nodes;
+	Elements elements;
+	Materials materials_struct;
+	Solver_Config solver_struct;
+	Faces faces;
+	Interfaces* interfaces;
+	Boundaries* boundaries;
 
-	file_read(nodes, elements, materials_struct, solver_struct);
+	int file_read_response = file_read(&nodes, &elements, &materials_struct, &solver_struct, &faces, &boundaries, &interfaces);
+	if (file_read_response == 1) return 1;
 
-	Faces* faces = faces_create_from_elements(elements);
-
-	Interfaces* interfaces = NULL;
-	Boundaries* boundaries = NULL;
-	faces_clasify(faces, &interfaces, &boundaries);
 
 	
-
-	for (int i = 0; i < 100000000; i++) {
-		printf("\n\n -- TIME STEP -- %d\n", i + 1);
-		for (int j = 0; j < elements->n_elements; j++) {
-			printf("%f\t", elements->elements[j]->test_value);
+	double time = solver_struct.t_start;
+	for (int i = 0; solver_struct.t_end >= time; i++) {
+		printf("\n\n -- TIME STEP -- %f\n", time);
+		for (int j = 0; j < elements.n_elements; j++) {
+			printf("%f\t", elements.elements[j]->test_value);
 		}
 		interfaces_calculate_flux(interfaces);
-		interfaces_update_element_value(interfaces, materials_struct, solver_struct->dt);
+		boundaries_calculate_flux(boundaries);
+		interfaces_update_element_value(interfaces, &materials_struct, solver_struct.dt);
+		boundaries_update_element_value(boundaries, &materials_struct, solver_struct.dt);
+
+		time = solver_struct.dt * i;
 	}
 
 	return 0;

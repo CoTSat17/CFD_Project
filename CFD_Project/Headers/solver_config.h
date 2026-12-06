@@ -1,5 +1,5 @@
 #pragma once
-
+#include <stdlib.h>
 
 typedef struct Solver_Config {
 	float t_start;
@@ -7,4 +7,4 @@ typedef struct Solver_Config {
 	float dt;
 }Solver_Config;
 
-void fill_solver_config(Solver_Config* solver_struct, float* solver_data);
+int fill_solver_config(Solver_Config* solver_struct, float* solver_data);

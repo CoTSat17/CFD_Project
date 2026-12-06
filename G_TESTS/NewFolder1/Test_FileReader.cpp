@@ -4,16 +4,21 @@
 
 extern "C" {
 #include <file_reader.h>
+#include <interface.h>
 }
 
 
 
 TEST(FileReader_Test, Init_test) {
-	Nodes* nodes = (Nodes*)malloc(sizeof(Nodes));
-	Elements* elements = (Elements*)malloc(sizeof(Elements));
-	Materials* materials = (Materials*)malloc(sizeof(Materials));
-	Solver_Config* solver_config = (Solver_Config*)malloc(sizeof(Solver_Config));
-	file_read(nodes, elements, materials, solver_config);
+	Nodes nodes;
+	Elements elements;
+	Materials materials_struct;
+	Solver_Config solver_struct;
+	Faces faces;
+	Interfaces* interfaces;
+	Boundaries* boundaries;
+
+	int file_read_response = file_read(&nodes, &elements, &materials_struct, &solver_struct, &faces, &boundaries, &interfaces);
 
 
 

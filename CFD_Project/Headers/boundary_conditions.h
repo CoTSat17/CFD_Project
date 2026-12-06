@@ -22,7 +22,7 @@ typedef struct Boundary {
 
 /// <summary>
 /// Creates a boundary struct at the desired position in memory
-/// <para>By default a Dirichlet with value 0.0 is implemented.</para>
+/// <para>By default a Neuman with value 0.0 is implemented.</para>
 /// </summary>
 /// <param name="face">Face where the boundary condition is located
 /// <param name="memory_position"> Pointer where the new boundary must be stored

@@ -1,7 +1,15 @@
 #include <file_reader.h>
 
+// Reserve 256 characters for each line
+char line[256];
+// Reserve 32 characters for the keys
+char key[32];
+// Number of values in each section
+int count;
+#define N_MAX_NODES_PER_FACE 4
 
-void file_read(Nodes* nodes, Elements* elements, Materials* materials, Solver_Config* solver_config) {
+int file_read(Nodes* nodes, Elements* elements, Materials* materials, Solver_Config* solver_config, Faces* faces,
+	Boundaries** boundaries, Interfaces** interfaces) {
 	///
 	/// The imput file is divided in sections, 
 	/// at the beggining of each section there is
@@ -10,14 +18,9 @@ void file_read(Nodes* nodes, Elements* elements, Materials* materials, Solver_Co
 
 	char file_path[] = "C:/Users/pedro/Desktop/New folder/Docs/Programación/CFD_Project/CFD_Project/setpup.txt";
 	FILE* file = fopen(file_path, "r");
-	if (!file) return -1;
+	if (!file) return 1;
 
-	// Reserve 256 characters for each line
-	char line[256];
-	// Reserve 32 characters for the keys
-	char key[32];
-	// Number of values in each section
-	int count;
+
 
 
 	///
@@ -38,7 +41,7 @@ void file_read(Nodes* nodes, Elements* elements, Materials* materials, Solver_Co
 		if (strcmp(key, "NODES") == 0) {
 			printf("PROCESSING NODES \n");
 
-			file_nodes_preprocesser(file, nodes, count);
+			if ( file_nodes_preprocesser(file, nodes, count) == 1) return 1;
 
 
 
@@ -60,33 +63,51 @@ void file_read(Nodes* nodes, Elements* elements, Materials* materials, Solver_Co
 			else if (strcmp(key, "ELEMENT_HEXA") == 0) {
 				element_type = ELEMENT_HEXA;
 			}
+			else return 1;
 
 			// process the info
-			file_elements_preprocesser(file, elements, count, element_type, nodes);
+			if ( file_elements_preprocesser(file, elements, count, element_type, nodes) == 1) return 1;
+
+			// create the interfaces and boudaries
+			faces = faces_create_from_elements(elements);
+			if (faces == NULL) return 1;
+
+			if (faces_clasify(faces, interfaces, boundaries) == 1) return 1;
+
+		}
 
 
+		/// PROCESS BOUNDARY CONDITIONS
+		if (strcmp(key, "BOUNDARIES") == 0) {
+			printf("PROCESSING BOUNDARY CONDITIONS \n");
+			if (file_boundaries_proprocesser(file, *boundaries, count) == 1) return 1;
 		}
 
 
 		/// PROCESS INITIAL CONDITIONS
 		if (strcmp(key, "INIT_VALUES") == 0) {
 			printf("PROCESSING INIT_VALUES \n");
-			file_elements_initial_values(file, elements, count);
+			if (file_elements_initial_values(file, elements, count) == 1) return 1;
+			
 		}
 
 
 		/// PROCESS MATERIALS
 		if (strcmp(key, "MATERIALS") == 0) {
 			printf("PROCESSING MATERIALS \n");
-			file_materials_proprocesser(file, materials, count);
+			if (file_materials_proprocesser(file, materials, count) == 1) return 1;
+			
 		}
 		
 
 		/// PROCESS SOLVER CONFIG
 		if (strcmp(key, "SOLVER") == 0) {
 			printf("PROCESSING SOLVER CONFIG \n");
-			file_solver_proprocesser(file, solver_config);
+			if (file_solver_proprocesser(file, solver_config) == 1) return 1;
+			
 		}
+
+
 
 
 	}
@@ -95,13 +116,14 @@ void file_read(Nodes* nodes, Elements* elements, Materials* materials, Solver_Co
 
 
 
-void file_nodes_preprocesser(FILE* file, Nodes* nodes, int count) {
+int file_nodes_preprocesser(FILE* file, Nodes* nodes, int count) {
 
 	/// -----------------------------
 	/// RESERVE MEMORY FOR THE ARRAY
 	/// -----------------------------
 	/// For "count" nodes is: 4 float per node-> 1 id & 3 position.
 	float* node_data = (float*)malloc(4* count * sizeof(float));
+	if (node_data == NULL) return 1;
 
 
 	/// -----------------
@@ -119,13 +141,17 @@ void file_nodes_preprocesser(FILE* file, Nodes* nodes, int count) {
 	/// -----------------
 	/// With the array that stores the file data,
 	/// fill the previously created "nodes" struct
-	nodes_fill(nodes, node_data, count);
+	if (nodes_fill(nodes, node_data, count) == 1) {
+		free(node_data);
+		return 1;
+	}
 
+	return 0;
 }
 
 
 
-void file_elements_preprocesser(FILE* file, Elements* elements, int count, Element_Types_Avialable element_type, Nodes* nodes) {
+int file_elements_preprocesser(FILE* file, Elements* elements, int count, Element_Types_Avialable element_type, Nodes* nodes) {
 
 	/// -----------------------------
 	/// RESERVE MEMORY FOR THE ARRAY
@@ -133,6 +159,7 @@ void file_elements_preprocesser(FILE* file, Elements* elements, int count, Eleme
 	/// For "count" elements is: n_nodes_per_element + 1
 	int n_ints = count * (element_type_data[element_type].n_nodes + 1);
 	int* element_data = (int*)malloc(n_ints * sizeof(int));
+	if (element_dist == NULL) return 1;
 
 
 	/// -----------------
@@ -149,19 +176,103 @@ void file_elements_preprocesser(FILE* file, Elements* elements, int count, Eleme
 	/// -----------------
 	/// With the array that stores the file data,
 	/// fill the previously created "elements" struct
-	elements_fill(elements, element_data, count, element_type, nodes);
+	if ( elements_fill(elements, element_data, count, element_type, nodes) == 1) return 1;
 	free(element_data);
+
+	return 0;
+}
+
+
+int file_boundaries_proprocesser(FILE* file, Boundaries* boundaries_struct, int count) {
+	// --------------------------------------
+	// ITERATE THROUGH EACH OF THE BOUNDARIES
+	// --------------------------------------
+	for (int i = 0; i < count; i++) {
+		// ------------------------------
+		// READ THE DATA OF THE BOUNDARY
+		// ------------------------------
+
+		// READ THE TYPE OF BOUNDARY
+		char type[256];
+		fscanf_s(file, "%s", type, (unsigned)sizeof(type));
+
+		Boundary_Type bc_type;
+		if (strcmp(type, "DIRICHLET") == 0) {
+			bc_type = DIRICHLET;
+		}
+		else if (strcmp(type, "NEUMAN") == 0) {
+			bc_type = NEUMAN;
+		}
+		else {
+			return;
+		}
+
+		// READ THE TYPE OF BOUNDARY
+		float value;
+		fscanf_s(file, "%f", &value);
+
+
+		// READ THE NUMBER OF FACES
+		int n_faces_in_boundary;
+		fscanf_s(file, "%d", &n_faces_in_boundary);
+
+		// READ THE IDs OF THE NODES THAT FORM EACH FACE
+		int** nodes_id_values = (int**)calloc(n_faces_in_boundary, sizeof(int*));
+		if (nodes_id_values == 1) return 1;
+
+		int* n_nodes_per_bc = (int*)calloc(n_faces_in_boundary, sizeof(int));
+		if (nodes_id_values == 1) {
+			free(nodes_id_values);
+			return 1;
+		}
+
+
+		int response = read_numbers(file, n_faces_in_boundary, nodes_id_values, n_nodes_per_bc);
+		if (response == 1) {
+			// FREE VALUES
+			for (int j = 0; j < n_faces_in_boundary; j++) {
+				free(nodes_id_values[j]);
+				nodes_id_values[j] = NULL;
+			}
+			free(nodes_id_values);
+			nodes_id_values = NULL;
+			free(n_nodes_per_bc);
+			n_nodes_per_bc = NULL;
+			return 1;
+		}
+
+
+
+		int update_response = boundaries_update(boundaries_struct, bc_type, value, nodes_id_values, n_nodes_per_bc, n_faces_in_boundary);
+
+		// FREE VALUES
+		for (int j = 0; j < n_faces_in_boundary; j++) {
+			free(nodes_id_values[j]);
+			nodes_id_values[j] = NULL;
+		}
+		free(nodes_id_values);
+		nodes_id_values = NULL;
+		free(n_nodes_per_bc);
+		n_nodes_per_bc = NULL;
+
+		if (update_response == 1) return;
+
+	}
+
+	return 0;
 
 }
 
 
-void file_elements_initial_values(FILE* file, Elements* elements, int count) {
+
+int file_elements_initial_values(FILE* file, Elements* elements, int count) {
 	/// -----------------------------
 	/// RESERVE MEMORY FOR THE ARRAY
 	/// -----------------------------
 	/// For "count" elements is: 2
 	int n_floats = count * (2);
 	float* init_value_data = (float*)malloc(n_floats * sizeof(float));
+	if (init_value_data == 1) return 1;
 
 
 	/// -----------------
@@ -180,20 +291,26 @@ void file_elements_initial_values(FILE* file, Elements* elements, int count) {
 	/// With the array that stores the inital values,
 	/// fill the previously created "elements" struct
 
-	elements_init_conditions(elements, init_value_data);
+	if (elements_init_conditions(elements, init_value_data) == 1) {
+		free(init_value_data);
+		return 1;
+	}
+	
 	free(init_value_data);
+	return 0;
 
 }
 
 
 
-void file_materials_proprocesser(FILE* file, Materials* materials, int count) {
+int file_materials_proprocesser(FILE* file, Materials* materials, int count) {
 	/// -----------------------------
 	/// RESERVE MEMORY FOR THE ARRAY
 	/// -----------------------------
 	/// For "count" materials is: 5
 	int n_floats = 5 * count;
 	float* material_data = (float*)malloc(n_floats * sizeof(float));
+	if (material_data == NULL) return 1;
 
 	/// -----------------
 	/// PROCESS EACH LINE
@@ -210,9 +327,13 @@ void file_materials_proprocesser(FILE* file, Materials* materials, int count) {
 	/// -----------------
 	/// With the array that stores the file data,
 	/// fill the previously created "materials" struct
-	materials_fill(materials, material_data, count);
-	free(material_data);
+	if (materials_fill(materials, material_data, count) == 1) {
+		free(material_data);
+		return 1;
+	}
 
+	free(material_data);
+	return 0;
 
 }
 
@@ -220,13 +341,15 @@ void file_materials_proprocesser(FILE* file, Materials* materials, int count) {
 
 
 
-void file_solver_proprocesser(FILE* file, Solver_Config* solver_struct) {
+int file_solver_proprocesser(FILE* file, Solver_Config* solver_struct) {
 	/// -----------------------------
 	/// RESERVE MEMORY FOR THE ARRAY
 	/// -----------------------------
 	/// There are 3 values
 	int n_floats = 3;
 	float* solver_data = (float*)malloc(n_floats * sizeof(float));
+	if (solver_data == NULL) return 1;
+
 
 	/// -----------------
 	/// PROCESS EACH LINE
@@ -240,6 +363,68 @@ void file_solver_proprocesser(FILE* file, Solver_Config* solver_struct) {
 	/// -----------------
 	/// FILL SOLVER CONFIG
 	/// -----------------
-	fill_solver_config(solver_struct, solver_data);
+	if (fill_solver_config(solver_struct, solver_data) == 1) {
+		free(solver_data);
+		return 1;
+	}
 	free(solver_data);
+	return 0;
+}
+
+
+
+
+
+
+
+int read_numbers(FILE* file, int n_lines, int* store_array[], int n_values[]) {
+	// ------------
+	// CHECK INPUTS
+	// ------------
+	if (file == NULL || n_lines <= 0 || store_array == NULL || n_values == NULL) return 1;
+
+
+	// ------------
+	// SKIP UNTIL THE BEGGINING OF THE NEXT LINE
+	// ------------
+	int c;
+	while ((c = fgetc(file)) != '\n' && c != EOF);
+
+	// ------------
+	// ITERATE TRHOUGH EACH LINE 
+	// ------------
+	for (int i = 0; i < n_lines; i++) {
+		// Allocate memory for this line values
+		store_array[i] = calloc(N_MAX_NODES_PER_FACE, sizeof(int));
+		if (store_array[i] == NULL) return 1;
+
+		// READ THE LINE
+		if (fgets(line, sizeof(line), file) != NULL) {
+
+			char* ptr = line;
+			char* end;
+			int j = 0;
+
+			// ADVANCE THOUGH THE LINE 
+			while (*ptr != '\0' && *ptr != '\n') {
+
+				long value = strtol(ptr, &end, 10);
+				// CHECK FOR A NUMBER
+				if (ptr == end) {
+					ptr++;
+					continue;
+				}
+
+				// STORE VALUE
+				if (j >= N_MAX_NODES_PER_FACE) return 1;
+				store_array[i][j] = (int)value;
+				j++;
+				ptr = end;
+			}
+
+			n_values[i] = j;
+		}
+		else return 1; 
+	}
+	return 0;
 }

@@ -27,7 +27,7 @@ TEST(Boundary_Test, Boundary_Create) {
 	int boundary_response = boundary_create(&faces->face_array[0], &boundary);
 	EXPECT_EQ(boundary_response, 0);
 
-	EXPECT_EQ(boundary.BC_type, DIRICHLET);
+	EXPECT_EQ(boundary.BC_type, NEUMAN);
 	EXPECT_EQ(boundary.element->id, 1);
 	EXPECT_EQ(boundary.fixed_value, 0.0);
 	EXPECT_EQ(boundary.flux, 0.0);
@@ -85,15 +85,15 @@ TEST(Boundary_Test, Boundary_Update) {
 	int boundary_response = boundary_create(&faces->face_array[0], &boundary);
 	EXPECT_EQ(boundary_response, 0);
 
-	EXPECT_EQ(boundary.BC_type, DIRICHLET);
+	EXPECT_EQ(boundary.BC_type, NEUMAN);
 	EXPECT_EQ(boundary.element->id, 1);
 	EXPECT_EQ(boundary.fixed_value, 0.0);
 	EXPECT_EQ(boundary.flux, 0.0);
 	EXPECT_EQ(boundary.face->face_id, 1);
 
-	int boundary_update_result = boundary_update(&boundary, NEUMAN, 100.0);
+	int boundary_update_result = boundary_update(&boundary, DIRICHLET, 100.0);
 	EXPECT_EQ(boundary_update_result, 0);
-	EXPECT_EQ(boundary.BC_type, NEUMAN);
+	EXPECT_EQ(boundary.BC_type, DIRICHLET);
 	EXPECT_EQ(boundary.fixed_value, 100.0);
 }
 
@@ -150,6 +150,7 @@ TEST(Boundary_Test, Boundary_Calculate_Flux) {
 
 	// STABLISH A DIRICHLET OF VALUE 100
 	//resultant flux should be 200
+	boundaries->boundary_array[0].BC_type = DIRICHLET;
 	boundaries->boundary_array[0].fixed_value = 100;
 	int boundary_flux_response = boundary_calculate_flux(&boundaries->boundary_array[0]);
 	EXPECT_EQ(boundary_flux_response, 0);
@@ -184,11 +185,12 @@ TEST(Boundary_Test, Boundary_Calculate_Flux_ErrorHandeling) {
 	EXPECT_EQ(clasify_response, 0);
 
 
-
+	boundaries->boundary_array[0].BC_type = DIRICHLET;
 	int boundary_flux_response = boundary_calculate_flux(NULL);
 	EXPECT_EQ(boundary_flux_response, 1);
 
 	Element* del_element = boundaries->boundary_array[1].element;
+	boundaries->boundary_array[1].BC_type = DIRICHLET;
 	boundaries->boundary_array[1].element = NULL;
 	boundary_flux_response = boundary_calculate_flux(&boundaries->boundary_array[1]);
 	EXPECT_EQ(boundary_flux_response, 1);
@@ -364,6 +366,7 @@ TEST(Boundary_Test, Boundaries_Update_Element_Value) {
 
 	// STABLISH A DIRICHLET OF VALUE 100
 	//resultant flux should be 200
+	boundaries->boundary_array[0].BC_type = DIRICHLET;
 	boundaries->boundary_array[0].fixed_value = 100;
 	// first update to the element should be 0.0001
 	boundaries_calculate_flux(boundaries);
