@@ -51,6 +51,9 @@
     <ClCompile Include="Source\solver_config.c">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="Source\physical_fields.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Headers\node.h">
@@ -81,6 +84,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="Headers\solver_config.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="Headers\physical_fields.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

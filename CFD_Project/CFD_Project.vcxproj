@@ -152,6 +152,7 @@
     <ClCompile Include="Source\materials.c" />
     <ClCompile Include="Source\aux_math.c" />
     <ClCompile Include="Source\node.c" />
+    <ClCompile Include="Source\physical_fields.c" />
     <ClCompile Include="Source\point.c" />
     <ClCompile Include="Source\setup_reader.c" />
     <ClCompile Include="Source\solver_config.c" />
@@ -160,6 +161,7 @@
     <ClInclude Include="Headers\element.h" />
     <ClInclude Include="Headers\faces.h" />
     <ClInclude Include="Headers\file_reader.h" />
+    <ClInclude Include="Headers\physical_fields.h" />
     <ClInclude Include="Headers\interface.h" />
     <ClInclude Include="Headers\main.h" />
     <ClInclude Include="Headers\materials.h" />
