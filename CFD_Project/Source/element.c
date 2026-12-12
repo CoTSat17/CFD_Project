@@ -1,11 +1,18 @@
 #include <element.h>
 #include <faces.h>
 
-Element* element_create(Node** nodes, Element_Types_Avialable element_type, int id) {
+Element* element_create(Node** nodes, Element_Types_Avialable element_type, int id, 
+	Physical_Fields_Types physical_fields_types[], int n_fields) {
 	// --------------
 	// Check inputs
 	// --------------
-	if (nodes == NULL || *nodes == NULL || N_ELEMENTS < element_type || element_type < 0 || id <0) return NULL;
+	if (nodes == NULL ||
+		*nodes == NULL ||
+		N_ELEMENTS < element_type ||
+		element_type < 0 ||
+		id <0 ||
+		physical_fields_types == NULL ||
+		n_fields <= 0) return NULL;
 
 
 	// --------------
@@ -15,6 +22,7 @@ Element* element_create(Node** nodes, Element_Types_Avialable element_type, int 
 	// number of allocations and improve cache locality.
 	Element* element = (Element*)malloc(sizeof(Element) + element_type_data[element_type].n_nodes * sizeof(Node*));
 	if (!element) return NULL;
+	element->physical_fields = NULL;
 
 	// Save element type
 	element->element_type = &element_type_data[element_type];
@@ -38,16 +46,20 @@ Element* element_create(Node** nodes, Element_Types_Avialable element_type, int 
 	}
 
 	// --------------
-	// Save values
+	// INITIALIZE ELEMENT
 	// --------------
 	element->id = id;
-	element->test_value = 0;
 	element->material_id = 1;
+	// Calculate element volume
 	if (element_volume(element) == 1) {
 		element_destroy(&element);
 		return NULL;
 	}
-	
+	// Create and assing element physical fields
+	if (physical_fields_create(&element->physical_fields, n_fields, physical_fields_types) == 1) {
+		element_destroy(&element);
+		return NULL;
+	}
 
 
 	return element;
@@ -57,6 +69,9 @@ Element* element_create(Node** nodes, Element_Types_Avialable element_type, int 
 
 void element_destroy(Element** element) {
 	if (element == NULL || *element == NULL) return;
+	// free physical fields
+	free((*element)->physical_fields);
+	(*element)->physical_fields = NULL;
 
 	// nodes were allocated in the same block as element, so only free once
 	free(*element);
@@ -216,11 +231,16 @@ int element_volume(Element* element_struct) {
 
 
 
-Elements* elements_create(int* nodes_index, int size_array, Element_Types_Avialable element_type, Nodes* nodes_list) {
+Elements* elements_create(int* nodes_index, int size_array, Element_Types_Avialable element_type, Nodes* nodes_list,
+	Physical_Fields_Types physical_fields_types[], int n_fields) {
 	/// ------------
 	/// CHECK INPUTS
 	/// ------------
-	if (nodes_index == NULL || size_array <= 0 || nodes_list == NULL) return NULL;
+	if (nodes_index == NULL ||
+		size_array <= 0 ||
+		nodes_list == NULL ||
+		physical_fields_types == NULL ||
+		n_fields <= 0) return NULL;
 
 
 
@@ -274,7 +294,7 @@ Elements* elements_create(int* nodes_index, int size_array, Element_Types_Aviala
 		}
 
 		// Create elements
-		Element* element = element_create(element_nodes, element_type, i + 1);
+		Element* element = element_create(element_nodes, element_type, i + 1, physical_fields_types, n_fields);
 		free(element_nodes);
 		if (element == NULL) {
 			elements_destroy(&elements);
@@ -295,11 +315,17 @@ Elements* elements_create(int* nodes_index, int size_array, Element_Types_Aviala
 
 
 
-int elements_fill(Elements* elements_struct, int* elements_data, int n_elements, Element_Types_Avialable element_type, Nodes* nodes_list) {
+int elements_fill(Elements* elements_struct, int* elements_data, int n_elements, Element_Types_Avialable element_type,
+	Nodes* nodes_list, Physical_Fields_Types physical_fields_types[], int n_fields) {
 	/// ------------
 	/// CHECK INPUTS
 	/// ------------
-	if (elements_struct == NULL || elements_data == NULL || nodes_list == NULL || n_elements <= 0) return 1;
+	if (elements_struct == NULL ||
+		elements_data == NULL ||
+		nodes_list == NULL ||
+		n_elements <= 0 ||
+		physical_fields_types == NULL ||
+		n_fields <= 0) return 1;
 
 
 
@@ -332,7 +358,11 @@ int elements_fill(Elements* elements_struct, int* elements_data, int n_elements,
 		}
 
 		// Asign the new element to the elements array
-		elements_struct->elements[i] = element_create(element_nodes, element_type, elements_data[(element_size + 1) * i]);
+		elements_struct->elements[i] = element_create(element_nodes,
+			element_type,
+			elements_data[(element_size + 1) * i], 
+			physical_fields_types, 
+			n_fields);
 		elements_struct->n_elements++;
 		free(element_nodes);
 		// Chech for error
@@ -397,27 +427,39 @@ Element_Type element_type_data[N_ELEMENTS] = {
 
 
 
-int elements_init_conditions(Elements* elements_struct, float* init_values) {
+int elements_init_conditions(Elements* elements_struct, Physical_Fields_Types physical_fields_type, 
+	double init_data[], int n_elements) {
 	/// ------------
 	/// CHECK INPUTS
 	/// ------------
-	if (elements_struct == NULL || init_values == NULL) return 1;
+	if (elements_struct == NULL || 
+		physical_fields_type >= N_FIELDS ||
+		physical_fields_type < 0 ||
+		init_data == NULL) return 1;
 
-	int element_id;
-	int element_value;
 
-	for (int i = 0; i < elements_struct->n_elements; i++) {
-		element_id = init_values[i*2];
-		element_value = init_values[i*2 + 1];
+	/// ------------
+	// ITERATE THROUGH THE DATA
+	/// ------------
+	for (int i = 0; i < n_elements; i++) {
+		// Get values from init_data array [ element_id, value, element_id, value,...]
+		int element_id = init_data[2*i];
+		double new_value = init_data[2*i+1];
+
+		// Find the element 
 		Element* element = elements_search_id(elements_struct, element_id);
 		if (element == NULL) return 1;
 
-		element->test_value = element_value;
+		// Update the field of the element
+		int repsonse = physical_fields_update_field(element->physical_fields, physical_fields_type, new_value);
+		if (repsonse == 1) return 1;
 	}
 	
 	return 0;
 
 }
+
+
 
 
 void elements_destroy(Elements** elements_struct) {

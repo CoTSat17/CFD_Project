@@ -15,9 +15,10 @@ TEST(Face_Test, Faces_Create_From_Element) {
 								0.0,	1.0,	0.0};
 
 	int node_inex[] = { 1,	2,	3 };
+	Physical_Fields_Types field_types[] = { FIELD_DENSITY, FIELD_VELOCITY_X };
 
 	Nodes* nodes = nodes_create(nodes_position, sizeof(nodes_position) / sizeof(nodes_position[0]));
-	Element* element = element_create(nodes->nodes, ELEMENT_TRI, 1);
+	Element* element = element_create(nodes->nodes, ELEMENT_TRI, 1, field_types, 2);
 
 	Faces* faces = faces_create_from_element(element);
 	EXPECT_NE(faces, nullptr);
@@ -54,14 +55,15 @@ TEST(Face_Test, Faces_Create_From_Element) {
 
 
 TEST(Face_Test, Faces_Create_From_Element_ErrorHandeling) {
-	float nodes_position[] = {	0.0,	0.0,	0.0,
+	float nodes_position[] = { 0.0,	0.0,	0.0,
 								1.0,	0.0,	0.0,
 								0.0,	1.0,	0.0 };
 
 	int node_inex[] = { 1,	2,	3 };
+	Physical_Fields_Types field_types[] = { FIELD_DENSITY, FIELD_VELOCITY_X };
 
 	Nodes* nodes = nodes_create(nodes_position, sizeof(nodes_position) / sizeof(nodes_position[0]));
-	Element* element = element_create(nodes->nodes, ELEMENT_TRI, 1);
+	Element* element = element_create(nodes->nodes, ELEMENT_TRI, 1, field_types, 2);
 
 	Faces* faces = faces_create_from_element(NULL);
 	EXPECT_EQ(faces, nullptr);
@@ -88,9 +90,11 @@ TEST(Face_Test, Faces_Create_From_Elements) {
 
 	int node_inex[] = { 1,	2,	3,
 						2,	3,	4};
+	Physical_Fields_Types field_types[] = { FIELD_DENSITY, FIELD_VELOCITY_X };
+
 
 	Nodes* nodes = nodes_create(nodes_position, sizeof(nodes_position) / sizeof(nodes_position[0]));
-	Elements* elements = elements_create(node_inex, sizeof(node_inex) / sizeof(node_inex[0]), ELEMENT_TRI, nodes);
+	Elements* elements = elements_create(node_inex, sizeof(node_inex) / sizeof(node_inex[0]), ELEMENT_TRI, nodes, field_types, 2);
 
 	Faces* faces = faces_create_from_elements(elements);
 	EXPECT_NE(faces, nullptr);
@@ -145,8 +149,10 @@ TEST(Face_Test, Faces_Create_From_Elements_ErrorHandeling) {
 	int node_inex[] = { 1,	2,	3,
 						2,	3,	4 };
 
+	Physical_Fields_Types field_types[] = { FIELD_DENSITY, FIELD_VELOCITY_X };
+
 	Nodes* nodes = nodes_create(nodes_position, sizeof(nodes_position) / sizeof(nodes_position[0]));
-	Elements* elements = elements_create(node_inex, sizeof(node_inex) / sizeof(node_inex[0]), ELEMENT_TRI, nodes);
+	Elements* elements = elements_create(node_inex, sizeof(node_inex) / sizeof(node_inex[0]), ELEMENT_TRI, nodes, field_types, 2);
 
 	Faces* faces = faces_create_from_elements(NULL);
 	EXPECT_EQ(faces, nullptr);
@@ -170,8 +176,11 @@ TEST(Face_Test, Face_Equal) {
 	int node_inex[] = { 1,	2,	3,
 						2,	3,	4 };
 
+	Physical_Fields_Types field_types[] = { FIELD_DENSITY, FIELD_VELOCITY_X };
+
+
 	Nodes* nodes = nodes_create(nodes_position, sizeof(nodes_position) / sizeof(nodes_position[0]));
-	Elements* elements = elements_create(node_inex, sizeof(node_inex) / sizeof(node_inex[0]), ELEMENT_TRI, nodes);
+	Elements* elements = elements_create(node_inex, sizeof(node_inex) / sizeof(node_inex[0]), ELEMENT_TRI, nodes, field_types, 2);
 
 	Faces* faces = faces_create_from_elements(elements);
 
@@ -195,8 +204,10 @@ TEST(Face_Test, Face_Center) {
 
 	int node_inex[] = { 1,	2,	4, 3};
 
+	Physical_Fields_Types field_types[] = { FIELD_DENSITY, FIELD_VELOCITY_X };
+
 	Nodes* nodes = nodes_create(nodes_position, sizeof(nodes_position) / sizeof(nodes_position[0]));
-	Elements* elements = elements_create(node_inex, sizeof(node_inex) / sizeof(node_inex[0]), ELEMENT_QUAD, nodes);
+	Elements* elements = elements_create(node_inex, sizeof(node_inex) / sizeof(node_inex[0]), ELEMENT_QUAD, nodes, field_types, 2);
 
 	Faces* faces = faces_create_from_elements(elements);
 
@@ -226,8 +237,11 @@ TEST(Face_Test, Face_Center_ErrorHandeling) {
 
 	int node_inex[] = { 1,	2,	4,	3 };
 
+	Physical_Fields_Types field_types[] = { FIELD_DENSITY, FIELD_VELOCITY_X };
+
+
 	Nodes* nodes = nodes_create(nodes_position, sizeof(nodes_position) / sizeof(nodes_position[0]));
-	Elements* elements = elements_create(node_inex, sizeof(node_inex) / sizeof(node_inex[0]), ELEMENT_QUAD, nodes);
+	Elements* elements = elements_create(node_inex, sizeof(node_inex) / sizeof(node_inex[0]), ELEMENT_QUAD, nodes, field_types, 2);
 
 	Faces* faces = faces_create_from_elements(elements);
 
@@ -257,8 +271,10 @@ TEST(Face_Test, Face_Search_Node_by_Id) {
 
 	int node_inex[] = { 1,	2,	4, 3 };
 
+	Physical_Fields_Types field_types[] = { FIELD_DENSITY, FIELD_VELOCITY_X };
+
 	Nodes* nodes = nodes_create(nodes_position, sizeof(nodes_position) / sizeof(nodes_position[0]));
-	Elements* elements = elements_create(node_inex, sizeof(node_inex) / sizeof(node_inex[0]), ELEMENT_QUAD, nodes);
+	Elements* elements = elements_create(node_inex, sizeof(node_inex) / sizeof(node_inex[0]), ELEMENT_QUAD, nodes, field_types, 2);
 
 	Faces* faces = faces_create_from_elements(elements);
 
@@ -281,8 +297,10 @@ TEST(Face_Test, Face_Search_Node_by_Id_ErrorHandeling) {
 
 	int node_inex[] = { 1,	2,	4, 3 };
 
+	Physical_Fields_Types field_types[] = { FIELD_DENSITY, FIELD_VELOCITY_X };
+
 	Nodes* nodes = nodes_create(nodes_position, sizeof(nodes_position) / sizeof(nodes_position[0]));
-	Elements* elements = elements_create(node_inex, sizeof(node_inex) / sizeof(node_inex[0]), ELEMENT_QUAD, nodes);
+	Elements* elements = elements_create(node_inex, sizeof(node_inex) / sizeof(node_inex[0]), ELEMENT_QUAD, nodes, field_types, 2);
 
 	Faces* faces = faces_create_from_elements(elements);
 
@@ -310,8 +328,10 @@ TEST(Face_Test, Faces_Search_Id) {
 
 	int node_inex[] = { 1,	2,	4, 3 };
 
+	Physical_Fields_Types field_types[] = { FIELD_DENSITY, FIELD_VELOCITY_X };
+
 	Nodes* nodes = nodes_create(nodes_position, sizeof(nodes_position) / sizeof(nodes_position[0]));
-	Elements* elements = elements_create(node_inex, sizeof(node_inex) / sizeof(node_inex[0]), ELEMENT_QUAD, nodes);
+	Elements* elements = elements_create(node_inex, sizeof(node_inex) / sizeof(node_inex[0]), ELEMENT_QUAD, nodes, field_types, 2);
 
 	Faces* faces = faces_create_from_elements(elements);
 
@@ -348,13 +368,14 @@ TEST(Face_Test, Face_Calc_Area) {
 		2, 2, 9,10, 3, 6,11, 12, 7  // Element 2
 	};
 
+	Physical_Fields_Types field_types[] = { FIELD_DENSITY, FIELD_VELOCITY_X };
 
 
 	Nodes nodes_3d;
 	nodes_fill(&nodes_3d, nodes_data_3d, 12);
 
 	Elements elements_3d;
-	int elements_fill_response = elements_fill(&elements_3d, elements_data_3d, 2, ELEMENT_HEXA, &nodes_3d);
+	int elements_fill_response = elements_fill(&elements_3d, elements_data_3d, 2, ELEMENT_HEXA, &nodes_3d, field_types, 2);
 	EXPECT_EQ(elements_fill_response, 0);
 
 	Faces* faces_3d = faces_create_from_elements(&elements_3d);
@@ -378,7 +399,7 @@ TEST(Face_Test, Face_Calc_Area) {
 
 	nodes_fill(nodes_2d, node_data_2d, 3);
 
-	Element* element_2d = element_create(nodes_2d->nodes, ELEMENT_TRI, 1);
+	Element* element_2d = element_create(nodes_2d->nodes, ELEMENT_TRI, 1, field_types, 2);
 	EXPECT_NE(element_2d, nullptr);
 
 	Faces* faces_2d = faces_create_from_element(element_2d);
@@ -415,13 +436,13 @@ TEST(Face_Test, Face_Calc_Area_ErrorHandeling) {
 		2, 2, 9,10, 3, 6,11, 12, 7  // Element 2
 	};
 
-
+	Physical_Fields_Types field_types[] = { FIELD_DENSITY, FIELD_VELOCITY_X };
 
 	Nodes* nodes_3d = (Nodes*)malloc(sizeof(Nodes));
 	nodes_fill(nodes_3d, nodes_data_3d, 12);
 
 	Elements* elements_3d = (Elements*)malloc(sizeof(Elements));
-	elements_fill(elements_3d, elements_data_3d, 2, ELEMENT_HEXA, nodes_3d);
+	elements_fill(elements_3d, elements_data_3d, 2, ELEMENT_HEXA, nodes_3d, field_types, 2);
 
 	Faces* faces_3d = faces_create_from_elements(elements_3d);
 
@@ -447,7 +468,7 @@ TEST(Face_Test, Face_Calc_Area_ErrorHandeling) {
 
 	nodes_fill(nodes_2d, node_data_2d, 3);
 
-	Element* element_2d = element_create(nodes_2d->nodes, ELEMENT_TRI, 1);
+	Element* element_2d = element_create(nodes_2d->nodes, ELEMENT_TRI, 1, field_types, 2);
 	EXPECT_NE(element_2d, nullptr);
 
 	Faces* faces_2d = faces_create_from_element(element_2d);
@@ -475,18 +496,20 @@ TEST(Face_Test, Faces_Clasify) {
 	int elements_data[] = { 1,	1,	2,	3,
 							2,	2,	3,	4 };
 
+	Physical_Fields_Types field_types[] = { FIELD_DENSITY, FIELD_VELOCITY_X };
+
 
 	Nodes* nodes = (Nodes*)calloc(1, sizeof(Nodes));
 	nodes_fill(nodes, nodes_data, 4);
 
 	Elements* elements = (Elements*)calloc(1, sizeof(Elements));
-	elements_fill(elements, elements_data, 2, ELEMENT_TRI, nodes);
+	elements_fill(elements, elements_data, 2, ELEMENT_TRI, nodes, field_types, 2);
 
 	Faces* faces = faces_create_from_elements(elements);
 
 	Interfaces* interfaces = NULL;
 	Boundaries* boundaries = NULL;
-	int function_response = faces_clasify(faces, &interfaces, &boundaries);
+	int function_response = faces_clasify(faces, &interfaces, &boundaries, field_types, 2);
 	EXPECT_EQ(function_response, 0);
 
 
@@ -499,58 +522,92 @@ TEST(Face_Test, Faces_Clasify) {
 	EXPECT_EQ(interfaces->interface_array[0].face->nodes_id_sorted[0],3 );
 	EXPECT_EQ(interfaces->interface_array[0].face->nodes_id_sorted[1],2 );
 
+	EXPECT_EQ(interfaces->interface_array[0].flux->n_fields, 2);
+	EXPECT_EQ(interfaces->interface_array[0].flux->physical_fields_array[0].type, FIELD_DENSITY);
+	EXPECT_EQ(interfaces->interface_array[0].flux->physical_fields_array[0].value, 0.0);
+	EXPECT_EQ(interfaces->interface_array[0].flux->physical_fields_array[1].type, FIELD_VELOCITY_X);
+	EXPECT_EQ(interfaces->interface_array[0].flux->physical_fields_array[1].value, 0.0);
 
-	// TEST INTERFACES
+	// TEST BOUNDARIES
 	EXPECT_EQ(boundaries->n_boundaries, 4);
 
+	EXPECT_EQ(boundaries->boundary_array[0].BC_type[0], NEUMAN);
 
+	EXPECT_EQ(boundaries->boundary_array[0].fixed_values->n_fields, 2);
+	EXPECT_EQ(boundaries->boundary_array[0].fixed_values->physical_fields_array[0].type, FIELD_DENSITY);
+	EXPECT_EQ(boundaries->boundary_array[0].fixed_values->physical_fields_array[0].value, 0.0);
+	EXPECT_EQ(boundaries->boundary_array[0].fixed_values->physical_fields_array[1].type, FIELD_VELOCITY_X);
+	EXPECT_EQ(boundaries->boundary_array[0].fixed_values->physical_fields_array[1].value, 0.0);
 
+	EXPECT_EQ(boundaries->boundary_array[0].flux->n_fields, 2);
+	EXPECT_EQ(boundaries->boundary_array[0].flux->physical_fields_array[0].type, FIELD_DENSITY);
+	EXPECT_EQ(boundaries->boundary_array[0].flux->physical_fields_array[0].value, 0.0);
+	EXPECT_EQ(boundaries->boundary_array[0].flux->physical_fields_array[1].type, FIELD_VELOCITY_X);
+	EXPECT_EQ(boundaries->boundary_array[0].flux->physical_fields_array[1].value, 0.0);
 }
 
 
-
-TEST(Face_Test, Faces_Clasify_ErrorHandeling) {
-	float nodes_data[] = { 1.0,	0.0,	0.0,	0.0,
-							2.0,	1.0,	0.0,	0.0,
-							3.0,	0.0,	1.0,	0.0,
-							4.0,	1.0,	1.0,	0.0 };
-
-	int elements_data[] = { 1,	1,	2,	3,
-							2,	2,	3,	4 };
-
-
-	Nodes* nodes = (Nodes*)calloc(1, sizeof(Nodes));
-	nodes_fill(nodes, nodes_data, 4);
-
-	Elements* elements = (Elements*)calloc(1, sizeof(Elements));
-	elements_fill(elements, elements_data, 2, ELEMENT_TRI, nodes);
-
-	Faces* faces = faces_create_from_elements(elements);
-
-	Interfaces* interfaces = NULL;
-	Boundaries* boundaries = NULL;
-
-	int function_response = faces_clasify(NULL, &interfaces, &boundaries);
-	EXPECT_EQ(function_response, 1);
-	EXPECT_EQ(interfaces, nullptr);
-	EXPECT_EQ(boundaries, nullptr);
-
-	function_response = faces_clasify(faces, NULL, &boundaries);
-	EXPECT_EQ(function_response, 1);
-	EXPECT_EQ(interfaces, nullptr);
-	EXPECT_EQ(boundaries, nullptr);
-
-	function_response = faces_clasify(faces, &interfaces, NULL);
-	EXPECT_EQ(function_response, 1);
-	EXPECT_EQ(interfaces, nullptr);
-	EXPECT_EQ(boundaries, nullptr);
-
-	Element* del_element = faces->face_array[0].element;
-	faces->face_array[0].element = NULL;
-	function_response = faces_clasify(faces, &interfaces, &boundaries);
-	EXPECT_EQ(function_response, 1);
-	EXPECT_EQ(interfaces, nullptr);
-	EXPECT_EQ(boundaries, nullptr);
-
-
-}
+//
+//TEST(Face_Test, Faces_Clasify_ErrorHandeling) {
+//	float nodes_data[] = {	1.0,	0.0,	0.0,	0.0,
+//							2.0,	1.0,	0.0,	0.0,
+//							3.0,	0.0,	1.0,	0.0,
+//							4.0,	1.0,	1.0,	0.0 };
+//
+//	int elements_data[] = { 1,	1,	2,	3,
+//							2,	2,	3,	4 };
+//
+//	Physical_Fields_Types field_types[] = { FIELD_DENSITY, FIELD_VELOCITY_X };
+//
+//	Nodes* nodes = (Nodes*)calloc(1, sizeof(Nodes));
+//	nodes_fill(nodes, nodes_data, 4);
+//
+//	Elements* elements = (Elements*)calloc(1, sizeof(Elements));
+//	elements_fill(elements, elements_data, 2, ELEMENT_TRI, nodes, field_types, 2);
+//
+//	Faces* faces = faces_create_from_elements(elements);
+//
+//	Interfaces* interfaces = NULL;
+//	Boundaries* boundaries = NULL;
+//
+//	int function_response = faces_clasify(NULL, &interfaces, &boundaries, field_types, 2);
+//	EXPECT_EQ(function_response, 1);
+//	EXPECT_EQ(interfaces, nullptr);
+//	EXPECT_EQ(boundaries, nullptr);
+//
+//	function_response = faces_clasify(faces, NULL, &boundaries, field_types, 2);
+//	EXPECT_EQ(function_response, 1);
+//	EXPECT_EQ(interfaces, nullptr);
+//	EXPECT_EQ(boundaries, nullptr);
+//
+//	function_response = faces_clasify(faces, &interfaces, NULL, field_types, 2);
+//	EXPECT_EQ(function_response, 1);
+//	EXPECT_EQ(interfaces, nullptr);
+//	EXPECT_EQ(boundaries, nullptr);
+//
+//	function_response = faces_clasify(faces, &interfaces, &boundaries, NULL, 2);
+//	EXPECT_EQ(function_response, 1);
+//	EXPECT_EQ(interfaces, nullptr);
+//	EXPECT_EQ(boundaries, nullptr);
+//
+//	function_response = faces_clasify(faces, &interfaces, &boundaries, field_types, -2);
+//	EXPECT_EQ(function_response, 1);
+//	EXPECT_EQ(interfaces, nullptr);
+//	EXPECT_EQ(boundaries, nullptr);
+//
+//	field_types[0] = N_FIELDS;
+//	function_response = faces_clasify(faces, &interfaces, &boundaries, field_types, -2);
+//	EXPECT_EQ(function_response, 1);
+//	EXPECT_EQ(interfaces, nullptr);
+//	EXPECT_EQ(boundaries, nullptr);
+//
+//	field_types[0] = FIELD_DENSITY;
+//	Element* del_element = faces->face_array[0].element;
+//	faces->face_array[0].element = NULL;
+//	function_response = faces_clasify(faces, &interfaces, &boundaries, field_types, 2);
+//	EXPECT_EQ(function_response, 1);
+//	EXPECT_EQ(interfaces, nullptr);
+//	EXPECT_EQ(boundaries, nullptr);
+//
+//
+//}

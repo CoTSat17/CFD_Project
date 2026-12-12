@@ -1,6 +1,7 @@
 #pragma once
 #include <node.h>
 #include <aux_math.h>
+#include <physical_fields.h>
 
 typedef struct Face Face;
 
@@ -40,7 +41,7 @@ extern Element_Type element_type_data[N_ELEMENTS];
 
 typedef struct Element {
 	Node** nodes;
-	double  test_value;
+	Physical_Fields* physical_fields;
 	Element_Type*    element_type;
 	int    id;
 	float volume;
@@ -55,8 +56,11 @@ typedef struct Element {
 /// <param name="nodes">Array of pointer to the nodes that form the element</param>
 /// <param name="element_type">Type of element: ELEMENT_TRI,ELEMENT_QUAD & ELEMENT_HEXA </param>
 /// <param name="id">Element id</param>
+/// <param name="physical_fields_types">Physical fields values that the element stores </param>
+/// <param name="n_fields">Number of physical fields</param>
 /// <returns>Element pointer: Pointer to the new element</returns>
-Element* element_create(Node** nodes, Element_Types_Avialable element_type, int id);
+Element* element_create(Node** nodes, Element_Types_Avialable element_type, int id, 
+	Physical_Fields_Types physical_fields_types[], int n_fields);
 
 /// <summary>
 /// Frees the memory allocated to the element
@@ -118,8 +122,11 @@ typedef struct Elements {
 /// <param name="size_array">Number of values that are in the "nodes_index" array</param>
 /// <param name="element_type">Type of element: ELEMENT_TRI,ELEMENT_QUAD & ELEMENT_HEXA </param>
 /// <param name="nodes_list">Nodes list with the created nodes</param>
+/// <param name="physical_fields_types">Physical fields values that the element stores </param>
+/// <param name="n_fields">Number of physical fields</param>
 /// <returns>Returns a "elements" struct with all the new elemnts and the quantity  || NULL: if error detected</returns>
-Elements* elements_create(int* nodes_index, int size_array, Element_Types_Avialable element_type, Nodes* nodes_list);
+Elements* elements_create(int* nodes_index, int size_array, Element_Types_Avialable element_type, Nodes* nodes_list,
+	Physical_Fields_Types physical_fields_types[], int n_fields);
 
 
 
@@ -133,17 +140,23 @@ Elements* elements_create(int* nodes_index, int size_array, Element_Types_Aviala
 /// <param name="n_elements">Number of values that are in the "nodes_index" array</param>
 /// <param name="element_type">Type of element: ELEMENT_TRI,ELEMENT_QUAD & ELEMENT_HEXA </param>
 /// <param name="nodes_list">Nodes struct that contains nodes info</param>
+/// <param name="physical_fields_types">Physical fields values that the element stores </param>
+/// <param name="n_fields">Number of physical fields</param>
 /// <returns> 0: OK  ||  1: ERROR </returns>
-int elements_fill(Elements* elements_struct,int* elements_data, int n_elements, Element_Types_Avialable element_type, Nodes* nodes_list);
+int elements_fill(Elements* elements_struct,int* elements_data, int n_elements, Element_Types_Avialable element_type, 
+	Nodes* nodes_list, Physical_Fields_Types physical_fields_types[], int n_fields);
 
 
 /// <summary>
 /// Updates the initial values of the elements
 /// </summary>
-/// <param name="elements_struct">Struct where elements are stored</param>
-/// <param name="init_values">Array of initial values</param>
+/// <param name="elements_struct">Struct to be filled</param>
+/// <param name="physical_fields_type">Physical field to update</param>
+/// <param name="init_data">Array with the needed data: [element_id, value, ...] </param>
+/// <param name="n_elements">Number of elements to update</param>
 /// <returns> 0: OK  ||  1: ERROR </returns>
-int elements_init_conditions(Elements* elements_struct, float* init_values);
+int elements_init_conditions(Elements* elements_struct, Physical_Fields_Types physical_fields_type,
+	double init_data[], int n_elements);
 
 
 /// <summary>

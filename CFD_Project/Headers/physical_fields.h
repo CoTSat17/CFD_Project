@@ -1,5 +1,7 @@
 #pragma once
 #include <stdlib.h>
+#include <string.h>
+
 
 /// FIELDS LIST
 typedef enum {
@@ -37,6 +39,14 @@ int physical_field_create(Physical_Field* p_physical_field, Physical_Fields_Type
 int physical_field_update_value(Physical_Field* p_physical_field, double value);
 
 
+/// <summary>
+/// Save in the pointer the type of physical field indicated by the string
+/// </summary>
+/// <param name="type">Pointer to the variable where the type will be saved</param>
+/// <param name="string">String that indicates a type of Field</param>
+/// <returns> 0: OK  ||  1: ERROR </returns>
+int physical_field_type_from_string(Physical_Fields_Types* type, char string[]);
+
 
 
 typedef struct {
@@ -45,7 +55,7 @@ typedef struct {
 }Physical_Fields;
 
 /// <summary>
-/// Given a direction it creates a "Physical_Fields" stuct
+/// Given a direction it creates a "Physical_Fields" stuct, by default the value is 0.0
 /// </summary>
 /// <param name="p_p_physical_fields">Direction where it will be created</param>
 /// <param name="n_types">Number of field types</param>
@@ -69,6 +79,16 @@ Physical_Field* physical_fields_get_field(Physical_Fields* p_physical_fields, Ph
 /// <param name="new_value">New value of the field</param>
 /// <returns> 0: OK  ||  1: ERROR </returns>
 int physical_fields_update_field(Physical_Fields* p_physical_fields, Physical_Fields_Types type, double new_value);
+
+/// <summary>
+/// Updates the "physical fields" with the corresponding values
+/// </summary>
+/// <param name="p_physical_fields">Pointer to the physical fields struct</param>
+/// <param name="type">Array of physical fiels to be updated</param>
+/// <param name="new_values">Array of values for each of the physical fields</param>
+/// <returns></returns>
+int physical_fields_update_fields(Physical_Fields* p_physical_fields, Physical_Fields_Types types[], double new_values[]);
+
 
 /// <summary>
 /// Frees the memory assigned to the "physical fields" struct

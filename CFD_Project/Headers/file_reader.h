@@ -48,8 +48,10 @@ int file_nodes_preprocesser(FILE* file, Nodes* nodes, int count);
 /// <param name="count">Number of Elements</param>
 /// <param name="element_type">element: ELEMENT_TRI,ELEMENT_QUAD & ELEMENT_HEXA</param>
 /// <param name="nodes">Nodes struct that contains nodes info</param>
+/// <param name="solver_struct">Struct with the info of the solver</param>
 /// <returns> 0: OK  ||  1: ERROR </returns>
-int file_elements_preprocesser(FILE* file, Elements* elements, int count, Element_Types_Avialable element_type, Nodes* nodes);
+int file_elements_preprocesser(FILE* file, Elements* elements, int count, Element_Types_Avialable element_type,
+	Nodes* nodes, Solver_Config* solver_struct);
 
 
 /// <summary>
@@ -90,7 +92,7 @@ int file_materials_proprocesser(FILE* file, Materials* materials, int count);
 /// <summary>
 /// From the input file it processes the section of SOLVER
 /// 
-/// <para> Calls "fill_solver_config" to save the info</para> 
+/// <para> Calls "solver_config_fill" to save the info</para> 
 /// </summary>
 /// <param name="file">File that contains the information</param>
 /// <param name="solver_struct">Struct where the info is saved</param>

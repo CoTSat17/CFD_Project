@@ -428,7 +428,8 @@ Face* faces_search_id(Faces* faces_struct, int face_id) {
 
 
 
-int faces_clasify(Faces* faces, Interfaces** interfaces_struct, Boundaries** boundaries_struct) {
+int faces_clasify(Faces* faces, Interfaces** interfaces_struct, Boundaries** boundaries_struct, 
+	Physical_Fields_Types* pyhsical_field_types, int n_fields) {
 	/// ------------
 	// CHECK INPUTS
 	/// ------------
@@ -499,7 +500,8 @@ int faces_clasify(Faces* faces, Interfaces** interfaces_struct, Boundaries** bou
 			int interface_reation = interface_create(face_1->element,
 				face_2->element,
 				face_1,
-				new_interface);
+				new_interface, 
+				pyhsical_field_types, n_fields);
 			if (interface_reation == 1) {
 				free(sorted_faces);
 				free(*interfaces_struct);
@@ -518,8 +520,8 @@ int faces_clasify(Faces* faces, Interfaces** interfaces_struct, Boundaries** bou
 
 		else {
 			// If faces are not equal then it must be a boundary
-			int boundary_reation = boundary_create(face_1, new_boundary);
-			if (boundary_reation == 1) {
+			int boundary_creation = boundary_create(face_1, new_boundary, pyhsical_field_types, n_fields);
+			if (boundary_creation == 1) {
 				free(sorted_faces);
 				free(*interfaces_struct);
 				*interfaces_struct = NULL;

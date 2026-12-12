@@ -178,3 +178,43 @@ TEST(PhysicalField_Test, Physical_Fields_Update_Field_ErrorHandeling) {
 
 
 
+TEST(PhysicalField_Test, Physical_Fields_Update_Fields) {
+	Physical_Fields* fields;
+	Physical_Fields_Types field_types[] = { FIELD_VELOCITY_X, FIELD_VELOCITY_Y, FIELD_VELOCITY_Z };
+
+	int response = physical_fields_create(&fields, 3, field_types);
+	EXPECT_EQ(response, 0);
+
+
+	// TEST
+	double new_values[] = { 10.0, 20.0, 30.0 };
+	response = physical_fields_update_fields(fields, field_types, new_values);
+	EXPECT_EQ(response, 0);
+	EXPECT_EQ(fields->physical_fields_array[0].value, 10.0);
+	EXPECT_EQ(fields->physical_fields_array[1].value, 20.0);
+	EXPECT_EQ(fields->physical_fields_array[2].value, 30.0);
+
+}
+
+TEST(PhysicalField_Test, Physical_Fields_Update_Fields_ErrorHandeling) {
+	Physical_Fields* fields;
+	Physical_Fields_Types field_types[] = { FIELD_VELOCITY_X, FIELD_VELOCITY_Y, FIELD_VELOCITY_Z };
+
+	int response = physical_fields_create(&fields, 3, field_types);
+	EXPECT_EQ(response, 0);
+
+
+	// TEST
+	double new_values[] = { 10.0, 20.0, 30.0 };
+	response = physical_fields_update_fields(NULL, field_types, new_values);
+	EXPECT_EQ(response, 1);
+
+	response = physical_fields_update_fields(fields, NULL, new_values);
+	EXPECT_EQ(response, 1);
+
+	response = physical_fields_update_fields(fields, field_types, NULL);
+	EXPECT_EQ(response, 1);
+
+
+
+}

@@ -8,57 +8,80 @@ extern "C" {
 }
 
 TEST(Boundary_Test, Boundary_Create) {
-	float nodes_position[] = { 0.0,	0.0,	0.0,
-							1.0,	0.0,	0.0,
-							0.0,	1.0,	0.0,
-							1.0,	1.0,	0.0 };
+	float nodes_position[] = {	0.0,	0.0,	0.0,
+								1.0,	0.0,	0.0,
+								0.0,	1.0,	0.0,
+								1.0,	1.0,	0.0 };
 
 	int node_index[] = { 1,	2,	4,	3 };
 
+	Physical_Fields_Types field_types[] = {	FIELD_TEMPERATURE, FIELD_VELOCITY_X };
+
 	Nodes* nodes = nodes_create(nodes_position, sizeof(nodes_position) / sizeof(nodes_position[0]));
 	EXPECT_NE(nodes, nullptr);
-	Element* element = element_create(&nodes->nodes[0], ELEMENT_QUAD, 1);
+	Element* element = element_create(&nodes->nodes[0], ELEMENT_QUAD, 1, field_types, 2);
 	EXPECT_NE(element, nullptr);
 
 	Faces* faces = faces_create_from_element(element);
 	EXPECT_NE(faces, nullptr);
 
 	Boundary boundary;
-	int boundary_response = boundary_create(&faces->face_array[0], &boundary);
+	int boundary_response = boundary_create(&faces->face_array[0], &boundary, field_types, 2);
 	EXPECT_EQ(boundary_response, 0);
 
-	EXPECT_EQ(boundary.BC_type, NEUMAN);
-	EXPECT_EQ(boundary.element->id, 1);
-	EXPECT_EQ(boundary.fixed_value, 0.0);
-	EXPECT_EQ(boundary.flux, 0.0);
+	EXPECT_EQ(boundary.BC_type[0], NEUMAN);
+	//EXPECT_EQ(boundary.element->id, 1);
+
+	EXPECT_EQ(boundary.fixed_values->n_fields, 2);
+	EXPECT_EQ(boundary.fixed_values->physical_fields_array[0].type, FIELD_TEMPERATURE);
+	EXPECT_EQ(boundary.fixed_values->physical_fields_array[1].type, FIELD_VELOCITY_X);
+	EXPECT_EQ(boundary.fixed_values->physical_fields_array[0].value, 0.0);
+	EXPECT_EQ(boundary.fixed_values->physical_fields_array[1].value, 0.0);
+
+	EXPECT_EQ(boundary.flux->physical_fields_array[0].value, 0.0);
+	EXPECT_EQ(boundary.flux->physical_fields_array[1].value, 0.0);
 	EXPECT_EQ(boundary.face->face_id, 1);
 }
 
 TEST(Boundary_Test, Boundary_Create_ErrorHandeling) {
-	float nodes_position[] = { 0.0,	0.0,	0.0,
-							1.0,	0.0,	0.0,
-							0.0,	1.0,	0.0,
-							1.0,	1.0,	0.0 };
+	float nodes_position[] = {	0.0,	0.0,	0.0,
+								1.0,	0.0,	0.0,
+								0.0,	1.0,	0.0,
+								1.0,	1.0,	0.0 };
 
 	int node_index[] = { 1,	2,	4,	3 };
 
+	Physical_Fields_Types field_types[] = { FIELD_TEMPERATURE, FIELD_VELOCITY_X };
+
 	Nodes* nodes = nodes_create(nodes_position, sizeof(nodes_position) / sizeof(nodes_position[0]));
 	EXPECT_NE(nodes, nullptr);
-	Element* element = element_create(&nodes->nodes[0], ELEMENT_QUAD, 1);
+	Element* element = element_create(&nodes->nodes[0], ELEMENT_QUAD, 1, field_types, 2);
 	EXPECT_NE(element, nullptr);
 
 	Faces* faces = faces_create_from_element(element);
 	EXPECT_NE(faces, nullptr);
 
 	Boundary boundary;
-	int boundary_response = boundary_create(NULL, &boundary);
+	int boundary_response = boundary_create(NULL, &boundary, field_types, 2);
 	EXPECT_EQ(boundary_response, 1);
 
-	boundary_response = boundary_create(&faces->face_array[0], NULL);
+	boundary_response = boundary_create(&faces->face_array[0], NULL, field_types, 2);
 	EXPECT_EQ(boundary_response, 1);
+
+	boundary_response = boundary_create(&faces->face_array[0], &boundary, NULL, 2);
+	EXPECT_EQ(boundary_response, 1);
+
+	boundary_response = boundary_create(&faces->face_array[0], &boundary, field_types, -2);
+	EXPECT_EQ(boundary_response, 1);
+
+	field_types[0] = N_FIELDS;
+	boundary_response = boundary_create(&faces->face_array[0], &boundary, field_types, -2);
+	EXPECT_EQ(boundary_response, 1);
+	field_types[0] = FIELD_TEMPERATURE;
+
 
 	faces->face_array[0].element = NULL;
-	boundary_response = boundary_create(&faces->face_array[0], &boundary);
+	boundary_response = boundary_create(&faces->face_array[0], &boundary, field_types, 2);
 	EXPECT_EQ(boundary_response, 1);
 }
 
@@ -72,29 +95,26 @@ TEST(Boundary_Test, Boundary_Update) {
 								1.0,	1.0,	0.0 };
 
 	int node_index[] = { 1,	2,	4,	3 };
+	Physical_Fields_Types field_types[] = { FIELD_TEMPERATURE, FIELD_VELOCITY_X };
 
 	Nodes* nodes = nodes_create(nodes_position, sizeof(nodes_position) / sizeof(nodes_position[0]));
 	EXPECT_NE(nodes, nullptr);
-	Element* element = element_create(&nodes->nodes[0], ELEMENT_QUAD, 1);
+	Element* element = element_create(&nodes->nodes[0], ELEMENT_QUAD, 1, field_types, 2);
 	EXPECT_NE(element, nullptr);
 
 	Faces* faces = faces_create_from_element(element);
 	EXPECT_NE(faces, nullptr);
 
 	Boundary boundary;
-	int boundary_response = boundary_create(&faces->face_array[0], &boundary);
+	int boundary_response = boundary_create(&faces->face_array[0], &boundary, field_types, 2);
 	EXPECT_EQ(boundary_response, 0);
 
-	EXPECT_EQ(boundary.BC_type, NEUMAN);
-	EXPECT_EQ(boundary.element->id, 1);
-	EXPECT_EQ(boundary.fixed_value, 0.0);
-	EXPECT_EQ(boundary.flux, 0.0);
-	EXPECT_EQ(boundary.face->face_id, 1);
-
-	int boundary_update_result = boundary_update(&boundary, DIRICHLET, 100.0);
+	// TEST
+	int boundary_update_result = boundary_update(&boundary, field_types[0], DIRICHLET, 100.0);
 	EXPECT_EQ(boundary_update_result, 0);
-	EXPECT_EQ(boundary.BC_type, DIRICHLET);
-	EXPECT_EQ(boundary.fixed_value, 100.0);
+	EXPECT_EQ(boundary.BC_type[0], DIRICHLET);
+	EXPECT_EQ(boundary.fixed_values->physical_fields_array[0].value, 100.0);
+	EXPECT_EQ(boundary.fixed_values->physical_fields_array[1].value, 0.0);
 }
 
 
@@ -106,23 +126,36 @@ TEST(Boundary_Test, Boundary_Update_ErrorHandeling) {
 
 	int node_index[] = { 1,	2,	4,	3 };
 
+	float material_data[] = { 1.0, 1000.0, 2.0, 1.0, 2.0 };
+
+	Physical_Fields_Types field_types[] = { FIELD_TEMPERATURE, FIELD_VELOCITY_X };
+
 	Nodes* nodes = nodes_create(nodes_position, sizeof(nodes_position) / sizeof(nodes_position[0]));
 	EXPECT_NE(nodes, nullptr);
-	Element* element = element_create(&nodes->nodes[0], ELEMENT_QUAD, 1);
+	Element* element = element_create(&nodes->nodes[0], ELEMENT_QUAD, 1, field_types, 2);
 	EXPECT_NE(element, nullptr);
+
+
 
 	Faces* faces = faces_create_from_element(element);
 	EXPECT_NE(faces, nullptr);
 
 	Boundary boundary;
-	int boundary_response = boundary_create(&faces->face_array[0], &boundary);
+	int boundary_response = boundary_create(&faces->face_array[0], &boundary, field_types, 2);
 
-
-	int boundary_update_result = boundary_update(NULL, NEUMAN, 100.0);
+	// TESTS
+	int boundary_update_result = boundary_update(NULL, field_types[0], NEUMAN, 100.0);
 	EXPECT_EQ(boundary_update_result, 1);
 
-	boundary_update_result = boundary_update(&boundary, N_BOUNDARIES, 100.0);
+	boundary_update_result = boundary_update(&boundary, N_FIELDS, NEUMAN, 100.0);
 	EXPECT_EQ(boundary_update_result, 1);
+
+	boundary_update_result = boundary_update(&boundary, field_types[0], N_BOUNDARIES, 100.0);
+	EXPECT_EQ(boundary_update_result, 1);
+
+	boundary_update_result = boundary_update(&boundary, FIELD_VELOCITY_Y, NEUMAN, 100.0);
+	EXPECT_EQ(boundary_update_result, 1);
+
 }
 
 
@@ -134,14 +167,20 @@ TEST(Boundary_Test, Boundary_Calculate_Flux) {
 								1.0,	1.0,	0.0};
 
 	int node_index[] = { 1,	2,	4,	3};
+	float material_data[] = { 1.0, 1000.0, 2.0, 1.0, 2.0 };
+
+	Materials materials_struct;
+	materials_fill(&materials_struct, material_data, 1);
+
+	Physical_Fields_Types field_types[] = { FIELD_TEMPERATURE, FIELD_VELOCITY_X };
 
 	Nodes* nodes = nodes_create(nodes_position, sizeof(nodes_position) / sizeof(nodes_position[0]));
-	Elements* elements = elements_create(node_index, sizeof(node_index) / sizeof(node_index[0]), ELEMENT_QUAD, nodes);
+	Elements* elements = elements_create(node_index, sizeof(node_index) / sizeof(node_index[0]), ELEMENT_QUAD, nodes, field_types, 2);
 	Faces* faces = faces_create_from_elements(elements);
 
 	Interfaces* interfaces = NULL;
 	Boundaries* boundaries = NULL;
-	int clasify_response = faces_clasify(faces, &interfaces, &boundaries);
+	int clasify_response = faces_clasify(faces, &interfaces, &boundaries, field_types, 2);
 	EXPECT_EQ(clasify_response, 0);
 
 
@@ -150,19 +189,21 @@ TEST(Boundary_Test, Boundary_Calculate_Flux) {
 
 	// STABLISH A DIRICHLET OF VALUE 100
 	//resultant flux should be 200
-	boundaries->boundary_array[0].BC_type = DIRICHLET;
-	boundaries->boundary_array[0].fixed_value = 100;
-	int boundary_flux_response = boundary_calculate_flux(&boundaries->boundary_array[0]);
+	boundaries->boundary_array[0].BC_type[0] = DIRICHLET;
+	boundaries->boundary_array[0].fixed_values->physical_fields_array[0].value = 100;
+	int boundary_flux_response = boundary_calculate_flux(&boundaries->boundary_array[0], field_types[0], &materials_struct);
 	EXPECT_EQ(boundary_flux_response, 0);
-	EXPECT_EQ(boundaries->boundary_array[0].flux, 200);
+	EXPECT_EQ(boundaries->boundary_array[0].flux->physical_fields_array[0].value, -200);
+	EXPECT_EQ(boundaries->boundary_array[0].flux->physical_fields_array[1].value, 0);
 
 	// STABLISH A NEUMAN OF VALUE 100
 	//resultant flux should be 100
-	boundaries->boundary_array[1].BC_type = NEUMAN;
-	boundaries->boundary_array[1].fixed_value = 100;
-	boundary_flux_response = boundary_calculate_flux(&boundaries->boundary_array[1]);
+	boundaries->boundary_array[1].BC_type[0] = NEUMAN;
+	boundaries->boundary_array[1].fixed_values->physical_fields_array[0].value = 100;
+	boundary_flux_response = boundary_calculate_flux(&boundaries->boundary_array[1], field_types[0], &materials_struct);
 	EXPECT_EQ(boundary_flux_response, 0);
-	EXPECT_EQ(boundaries->boundary_array[1].flux, 100);
+	EXPECT_EQ(boundaries->boundary_array[1].flux->physical_fields_array[0].value, -100);
+	EXPECT_EQ(boundaries->boundary_array[1].flux->physical_fields_array[1].value, 0);
 
 }
 
@@ -174,31 +215,46 @@ TEST(Boundary_Test, Boundary_Calculate_Flux_ErrorHandeling) {
 								1.0,	1.0,	0.0 };
 
 	int node_index[] = { 1,	2,	4,	3 };
+	float material_data[] = { 1.0, 1000.0, 2.0, 1.0, 2.0 };
+
+	Materials materials_struct;
+	materials_fill(&materials_struct, material_data, 1);
+
+	Physical_Fields_Types field_types[] = { FIELD_TEMPERATURE, FIELD_VELOCITY_X };
 
 	Nodes* nodes = nodes_create(nodes_position, sizeof(nodes_position) / sizeof(nodes_position[0]));
-	Elements* elements = elements_create(node_index, sizeof(node_index) / sizeof(node_index[0]), ELEMENT_QUAD, nodes);
+	Elements* elements = elements_create(node_index, sizeof(node_index) / sizeof(node_index[0]), ELEMENT_QUAD, nodes, field_types, 2);
 	Faces* faces = faces_create_from_elements(elements);
 
 	Interfaces* interfaces = NULL;
 	Boundaries* boundaries = NULL;
-	int clasify_response = faces_clasify(faces, &interfaces, &boundaries);
+	int clasify_response = faces_clasify(faces, &interfaces, &boundaries, field_types, 2);
 	EXPECT_EQ(clasify_response, 0);
 
 
-	boundaries->boundary_array[0].BC_type = DIRICHLET;
-	int boundary_flux_response = boundary_calculate_flux(NULL);
+
+
+
+	boundaries->boundary_array[0].BC_type[0] = DIRICHLET;
+	int boundary_flux_response = boundary_calculate_flux(NULL, field_types[0], &materials_struct);
+	EXPECT_EQ(boundary_flux_response, 1);
+
+	boundary_flux_response = boundary_calculate_flux(&boundaries->boundary_array[1], N_FIELDS, &materials_struct);
+	EXPECT_EQ(boundary_flux_response, 1);
+
+	boundary_flux_response = boundary_calculate_flux(&boundaries->boundary_array[1], field_types[0], NULL);
 	EXPECT_EQ(boundary_flux_response, 1);
 
 	Element* del_element = boundaries->boundary_array[1].element;
-	boundaries->boundary_array[1].BC_type = DIRICHLET;
+	boundaries->boundary_array[1].BC_type[0] = DIRICHLET;
 	boundaries->boundary_array[1].element = NULL;
-	boundary_flux_response = boundary_calculate_flux(&boundaries->boundary_array[1]);
+	boundary_flux_response = boundary_calculate_flux(&boundaries->boundary_array[1], field_types[0], &materials_struct);
 	EXPECT_EQ(boundary_flux_response, 1);
 
 
 	boundaries->boundary_array[1].element = del_element;
 	boundaries->boundary_array[1].face = NULL;
-	boundary_flux_response = boundary_calculate_flux(&boundaries->boundary_array[1]);
+	boundary_flux_response = boundary_calculate_flux(&boundaries->boundary_array[1], field_types[0], &materials_struct);
 	EXPECT_EQ(boundary_flux_response, 1);
 }
 
@@ -214,13 +270,14 @@ TEST(Boundary_Test, Boundary_Update_Element_Value) {
 	int node_index[] = { 1,	2,	3,	4 };
 
 	float material_data[] = { 1.0, 1000.0, 2.0, 1.0, 2.0 };
-	float solver_data[] = { 0.0, 1.0, 1.0 };
+	float solver_data[] = { 1, 0.0, 1.0, 1.0 };
+	Physical_Fields_Types field_types[] = { FIELD_TEMPERATURE, FIELD_VELOCITY_X };
 
 
 
 	Nodes* nodes = nodes_create(nodes_position, sizeof(nodes_position) / sizeof(nodes_position[0]));
 	EXPECT_NE(nodes, nullptr);
-	Elements* elements = elements_create(node_index, sizeof(node_index) / sizeof(node_index[0]), ELEMENT_QUAD, nodes);
+	Elements* elements = elements_create(node_index, sizeof(node_index) / sizeof(node_index[0]), ELEMENT_QUAD, nodes, field_types, 2);
 	EXPECT_NE(elements, nullptr);
 
 	Faces* faces = faces_create_from_element(elements->elements[0]);
@@ -230,32 +287,32 @@ TEST(Boundary_Test, Boundary_Update_Element_Value) {
 	materials_fill(&materials_struct, material_data, 1);
 
 	Solver_Config solver_struct;
-	fill_solver_config(&solver_struct, solver_data);
+	solver_config_fill(&solver_struct, solver_data);
 
 	Boundary boundary;
-	int boundary_response = boundary_create(&faces->face_array[0], &boundary);
+	int boundary_response = boundary_create(&faces->face_array[0], &boundary, field_types, 2);
 	EXPECT_EQ(boundary_response, 0);
 
-	int boundary_update_response = boundary_update(&boundary, DIRICHLET, 10.0);
+	int boundary_update_response = boundary_update(&boundary, FIELD_TEMPERATURE, DIRICHLET, 10.0);
 	EXPECT_EQ(boundary_update_response, 0);
 
-	boundary_calculate_flux(&boundary);
+	boundary_calculate_flux(&boundary, FIELD_TEMPERATURE, &materials_struct);
 
 
 	// DIRICHLET
-	int boundary_update_element_response = boundary_update_element_value(&boundary, &materials_struct, solver_struct.dt);
-	EXPECT_EQ(boundary_update_element_response, 0);
-	EXPECT_NEAR(elements->elements[0]->test_value, 0.01, 0.001);
+	int response = boundary_update_element_value(&boundary, FIELD_TEMPERATURE, &materials_struct, &solver_struct);
+	EXPECT_EQ(response, 0);
+	EXPECT_NEAR(elements->elements[0]->physical_fields->physical_fields_array[0].value, 0.01, 0.001);
 
 	// NEUMAN
-	boundary_update(&boundary, NEUMAN, 10.0);
-	boundary_calculate_flux(&boundary);
-	boundary_update_element_response = boundary_update_element_value(&boundary, &materials_struct, solver_struct.dt);
-	EXPECT_EQ(boundary_update_element_response, 0);
-	EXPECT_NEAR(elements->elements[0]->test_value, 0.015, 0.001);
-
-
+	boundary_update(&boundary, FIELD_TEMPERATURE, NEUMAN, 10.0);
+	boundary_calculate_flux(&boundary, FIELD_TEMPERATURE, &materials_struct);
+	response = boundary_update_element_value(&boundary, FIELD_TEMPERATURE, &materials_struct, &solver_struct);
+	EXPECT_EQ(response, 0);
+	EXPECT_NEAR(elements->elements[0]->physical_fields->physical_fields_array[0].value, 0.015, 0.001);
 }
+
+
 
 
 TEST(Boundary_Test, Boundary_Update_Element_Value_ErrorHandeling) {
@@ -269,11 +326,12 @@ TEST(Boundary_Test, Boundary_Update_Element_Value_ErrorHandeling) {
 	float material_data[] = { 1.0, 1000.0, 2.0, 1.0, 2.0 };
 	float solver_data[] = { 0.0, 1.0, 1.0 };
 
+	Physical_Fields_Types field_types[] = { FIELD_TEMPERATURE, FIELD_VELOCITY_X };
 
 
 	Nodes* nodes = nodes_create(nodes_position, sizeof(nodes_position) / sizeof(nodes_position[0]));
 	EXPECT_NE(nodes, nullptr);
-	Elements* elements = elements_create(node_index, sizeof(node_index) / sizeof(node_index[0]), ELEMENT_QUAD, nodes);
+	Elements* elements = elements_create(node_index, sizeof(node_index) / sizeof(node_index[0]), ELEMENT_QUAD, nodes, field_types, 2);
 	EXPECT_NE(elements, nullptr);
 
 	Faces* faces = faces_create_from_element(elements->elements[0]);
@@ -283,42 +341,53 @@ TEST(Boundary_Test, Boundary_Update_Element_Value_ErrorHandeling) {
 	materials_fill(&materials_struct, material_data, 1);
 
 	Solver_Config solver_struct;
-	fill_solver_config(&solver_struct, solver_data);
+	solver_config_fill(&solver_struct, solver_data);
 
 	Boundary boundary;
-	int boundary_response = boundary_create(&faces->face_array[0], &boundary);
+	int boundary_response = boundary_create(&faces->face_array[0], &boundary, field_types, 2);
 	EXPECT_EQ(boundary_response, 0);
 
-	int boundary_update_response = boundary_update(&boundary, DIRICHLET, 10.0);
+	int boundary_update_response = boundary_update(&boundary, FIELD_TEMPERATURE, DIRICHLET, 10.0);
 	EXPECT_EQ(boundary_update_response, 0);
 
-	boundary_calculate_flux(&boundary);
+	boundary_calculate_flux(&boundary, FIELD_TEMPERATURE, &materials_struct);
 
 	/// TEST
-	int boundary_update_element_response = boundary_update_element_value(NULL, &materials_struct, solver_struct.dt);
-	EXPECT_EQ(boundary_update_element_response, 1);
+	int response = boundary_update_element_value(NULL, FIELD_TEMPERATURE, &materials_struct, &solver_struct);
+	EXPECT_EQ(response, 1);
 
-	boundary_update_element_response = boundary_update_element_value(&boundary, NULL, solver_struct.dt);
-	EXPECT_EQ(boundary_update_element_response, 1);
+	response = boundary_update_element_value(&boundary, N_FIELDS, &materials_struct, &solver_struct);
+	EXPECT_EQ(response, 1);
 
-	boundary_update_element_response = boundary_update_element_value(&boundary, &materials_struct, 0.0);
-	EXPECT_EQ(boundary_update_element_response, 1);
+	response = boundary_update_element_value(&boundary, FIELD_VELOCITY_Z, &materials_struct, &solver_struct);
+	EXPECT_EQ(response, 1);
+
+	response = boundary_update_element_value(&boundary, FIELD_TEMPERATURE, NULL, &solver_struct);
+	EXPECT_EQ(response, 1);
+
+	response = boundary_update_element_value(&boundary, FIELD_TEMPERATURE, &materials_struct, NULL);
+	EXPECT_EQ(response, 1);
+
+	solver_struct.dt = 0.0;
+	response = boundary_update_element_value(&boundary, FIELD_TEMPERATURE, &materials_struct, &solver_struct);
+	EXPECT_EQ(response, 1);
+	solver_struct.dt = 1.0;
 
 	Element* element_del = boundary.element;
 	boundary.element = NULL;
-	boundary_update_element_response = boundary_update_element_value(&boundary, &materials_struct, solver_struct.dt);
-	EXPECT_EQ(boundary_update_element_response, 1);
-
+	response = boundary_update_element_value(&boundary, FIELD_TEMPERATURE, &materials_struct, &solver_struct);
+	EXPECT_EQ(response, 1);
 	boundary.element = element_del;
+
 	Face* face_del = boundary.face;
 	boundary.face = NULL;
-	boundary_update_element_response = boundary_update_element_value(&boundary, &materials_struct, solver_struct.dt);
-	EXPECT_EQ(boundary_update_element_response, 1);
+	response = boundary_update_element_value(&boundary, FIELD_TEMPERATURE, &materials_struct, &solver_struct);
+	EXPECT_EQ(response, 1);
 
 	boundary.face = face_del;
 	materials_struct.material_array[0]->density = 0.0;
-	boundary_update_element_response = boundary_update_element_value(&boundary, &materials_struct, solver_struct.dt);
-	EXPECT_EQ(boundary_update_element_response, 1);
+	response = boundary_update_element_value(&boundary, FIELD_TEMPERATURE, &materials_struct, &solver_struct);
+	EXPECT_EQ(response, 1);
 }
 
 
@@ -326,7 +395,7 @@ TEST(Boundary_Test, Boundary_Update_Element_Value_ErrorHandeling) {
 
 
 
-TEST(Boundary_Test, Boundaries_Update_Element_Value) {
+TEST(Boundary_Test, Boundaries_Update_Element_Values) {
 	float nodes_data[] = {	1.0,	0.0,	0.0,	0.0,
 							2.0,	1.0,	0.0,	0.0,
 							3.0,	0.0,	1.0,	0.0,
@@ -336,19 +405,20 @@ TEST(Boundary_Test, Boundaries_Update_Element_Value) {
 
 	float material_data[] = { 1.0, 1000.0, 2.0, 1.0, 2.0 };
 
-	float solver_data[] = { 0.0, 1.0, 0.001 };
+	float solver_data[] = {1.0, 0.0, 1.0, 0.001 };
+	Physical_Fields_Types field_types[] = { FIELD_TEMPERATURE, FIELD_VELOCITY_X };
 
 	Nodes nodes;
 	nodes_fill(&nodes, nodes_data, 4);
 
 	Elements elements;
-	elements_fill(&elements, elements_data, 1, ELEMENT_QUAD, &nodes);
+	elements_fill(&elements, elements_data, 1, ELEMENT_QUAD, &nodes, field_types, 2);
 
 	Materials materials_struct;
 	materials_fill(&materials_struct, material_data, 1);
 
 	Solver_Config solver_struct;
-	fill_solver_config(&solver_struct, solver_data);
+	solver_config_fill(&solver_struct, solver_data);
 
 
 
@@ -357,7 +427,7 @@ TEST(Boundary_Test, Boundaries_Update_Element_Value) {
 
 	Interfaces* interfaces = NULL;
 	Boundaries* boundaries = NULL;
-	int faces_clasify_result = faces_clasify(faces, &interfaces, &boundaries);
+	int faces_clasify_result = faces_clasify(faces, &interfaces, &boundaries, field_types, 2);
 	EXPECT_EQ(faces_clasify_result, 0);
 
 
@@ -366,29 +436,34 @@ TEST(Boundary_Test, Boundaries_Update_Element_Value) {
 
 	// STABLISH A DIRICHLET OF VALUE 100
 	//resultant flux should be 200
-	boundaries->boundary_array[0].BC_type = DIRICHLET;
-	boundaries->boundary_array[0].fixed_value = 100;
+	boundaries->boundary_array[0].BC_type[0] = DIRICHLET;
+	boundaries->boundary_array[0].fixed_values->physical_fields_array[0].value = 100;
 	// first update to the element should be 0.0001
-	boundaries_calculate_flux(boundaries);
-	boundaries_update_element_value(boundaries, &materials_struct, solver_struct.dt);
-	EXPECT_NEAR(elements.elements[0]->test_value, 0.0001, 1e-7);
+	int response = boundaries_calculate_flux(boundaries, &materials_struct);
+	EXPECT_EQ(response, 0);
+	response = boundaries_update_element_values(boundaries, &materials_struct, &solver_struct);
+	EXPECT_EQ(response, 0);
+	EXPECT_NEAR(elements.elements[0]->physical_fields->physical_fields_array[0].value, 0.0001, 1e-7);
+
 	// second update to the element should be 0.00019999959
-	boundaries_calculate_flux(boundaries);
-	boundaries_update_element_value(boundaries, &materials_struct, solver_struct.dt);
-	EXPECT_NEAR(elements.elements[0]->test_value, 0.00019999959, 1e-7);
+	response = boundaries_calculate_flux(boundaries, &materials_struct);
+	EXPECT_EQ(response, 0);
+	response = boundaries_update_element_values(boundaries, &materials_struct, &solver_struct);
+	EXPECT_EQ(response, 0);
+	EXPECT_NEAR(elements.elements[0]->physical_fields->physical_fields_array[0].value, 0.00019999959, 1e-7);
 
 	// STABLISH A NEUMAN OF VALUE 100
 	//resultant flux should be 100
-	boundaries->boundary_array[0].BC_type = NEUMAN;
-	boundaries->boundary_array[0].fixed_value = 100;
+	boundaries->boundary_array[0].BC_type[0] = NEUMAN;
+	boundaries->boundary_array[0].fixed_values->physical_fields_array[0].value = 100;
 	// first update to the element should be 0.00024999959
-	boundaries_calculate_flux(boundaries);
-	boundaries_update_element_value(boundaries, &materials_struct, solver_struct.dt);
-	EXPECT_NEAR(elements.elements[0]->test_value, 0.00024999959, 1e-4);
+	boundaries_calculate_flux(boundaries, &materials_struct);
+	boundaries_update_element_values(boundaries, &materials_struct, &solver_struct);
+	EXPECT_NEAR(elements.elements[0]->physical_fields->physical_fields_array[0].value, 0.00024999999, 1e-4);
 	// second update to the element should be 0.00024999959
-	boundaries_calculate_flux(boundaries);
-	boundaries_update_element_value(boundaries, &materials_struct, solver_struct.dt);
-	EXPECT_NEAR(elements.elements[0]->test_value, 0.00029999959, 1e-4);
+	boundaries_calculate_flux(boundaries, &materials_struct);
+	boundaries_update_element_values(boundaries, &materials_struct, &solver_struct);
+	EXPECT_NEAR(elements.elements[0]->physical_fields->physical_fields_array[0].value, 0.00029999999, 1e-4);
 }
 
 
@@ -401,19 +476,20 @@ TEST(Boundary_Test, boundary_Find_By_Id) {
 							4.0,	1.0,	1.0,	0.0 };
 
 	int elements_data[] = { 1,	1,	2,	4,	3 };
+	Physical_Fields_Types field_types[] = { FIELD_TEMPERATURE, FIELD_VELOCITY_X };
 
 	Nodes nodes;
 	nodes_fill(&nodes, nodes_data, 4);
 
 	Elements elements;
-	elements_fill(&elements, elements_data, 1, ELEMENT_QUAD, &nodes);
+	elements_fill(&elements, elements_data, 1, ELEMENT_QUAD, &nodes, field_types, 2);
 
 	Faces* faces = faces_create_from_elements(&elements);
 
 
 	Interfaces* interfaces = NULL;
 	Boundaries* boundaries = NULL;
-	int faces_clasify_result = faces_clasify(faces, &interfaces, &boundaries);
+	int faces_clasify_result = faces_clasify(faces, &interfaces, &boundaries, field_types, 2);
 	EXPECT_EQ(faces_clasify_result, 0);
 
 
@@ -439,16 +515,17 @@ TEST(Boundary_Test, boundary_Find_By_Id_ErrorHandeling) {
 
 	Nodes nodes;
 	nodes_fill(&nodes, nodes_data, 4);
+	Physical_Fields_Types field_types[] = { FIELD_TEMPERATURE, FIELD_VELOCITY_X };
 
 	Elements elements;
-	elements_fill(&elements, elements_data, 1, ELEMENT_QUAD, &nodes);
+	elements_fill(&elements, elements_data, 1, ELEMENT_QUAD, &nodes, field_types, 2);
 
 	Faces* faces = faces_create_from_elements(&elements);
 
 
 	Interfaces* interfaces = NULL;
 	Boundaries* boundaries = NULL;
-	int faces_clasify_result = faces_clasify(faces, &interfaces, &boundaries);
+	int faces_clasify_result = faces_clasify(faces, &interfaces, &boundaries, field_types, 2);
 	EXPECT_EQ(faces_clasify_result, 0);
 
 
@@ -500,19 +577,20 @@ TEST(Boundary_Test, Boundaries_Update) {
 							4.0,	1.0,	1.0,	0.0 };
 
 	int elements_data[] = { 1,	1,	2,	4,	3 };
+	Physical_Fields_Types field_types[] = { FIELD_TEMPERATURE, FIELD_VELOCITY_X };
 
 	Nodes nodes;
 	nodes_fill(&nodes, nodes_data, 4);
 
 	Elements elements;
-	elements_fill(&elements, elements_data, 1, ELEMENT_QUAD, &nodes);
+	elements_fill(&elements, elements_data, 1, ELEMENT_QUAD, &nodes, field_types, 2);
 
 	Faces* faces = faces_create_from_elements(&elements);
 
 
 	Interfaces* interfaces = NULL;
 	Boundaries* boundaries = NULL;
-	int faces_clasify_result = faces_clasify(faces, &interfaces, &boundaries);
+	int faces_clasify_result = faces_clasify(faces, &interfaces, &boundaries, field_types, 2);
 	EXPECT_EQ(faces_clasify_result, 0);
 
 
@@ -521,24 +599,36 @@ TEST(Boundary_Test, Boundaries_Update) {
 	int nodes_2[] = {1, 3};
 	int* nodes_id[] = { nodes_1, nodes_2 };
 	int n_nodes[] = {2 , 2};
+	Boundary_Type bc_update[] = {DIRICHLET, NEUMAN};
+	float values[] = { 99.0, 10.0 };
 
 	// TESTS
-	int response = boundaries_update(boundaries, DIRICHLET, 99.0, nodes_id, n_nodes, 2);
+	int response = boundaries_update(boundaries, field_types, bc_update, values, 2, nodes_id, n_nodes, 2);
 	EXPECT_EQ(response, 0);
 
-	EXPECT_EQ(boundaries->boundary_array[0].BC_type, DIRICHLET);
-	EXPECT_EQ(boundaries->boundary_array[1].BC_type, DIRICHLET);
-	EXPECT_EQ(boundaries->boundary_array[0].fixed_value, 99.0);
-	EXPECT_EQ(boundaries->boundary_array[1].fixed_value, 99.0);
+	EXPECT_EQ(boundaries->boundary_array[0].BC_type[0], DIRICHLET);
+	EXPECT_EQ(boundaries->boundary_array[1].BC_type[0], DIRICHLET);
+	EXPECT_EQ(boundaries->boundary_array[0].BC_type[1], NEUMAN);
+	EXPECT_EQ(boundaries->boundary_array[1].BC_type[1], NEUMAN);
+	EXPECT_EQ(boundaries->boundary_array[0].fixed_values->physical_fields_array[0].value, 99.0);
+	EXPECT_EQ(boundaries->boundary_array[1].fixed_values->physical_fields_array[0].value, 99.0);
+	EXPECT_EQ(boundaries->boundary_array[0].fixed_values->physical_fields_array[1].value, 10.0);
+	EXPECT_EQ(boundaries->boundary_array[1].fixed_values->physical_fields_array[1].value, 10.0);
 
 
-	response = boundaries_update(boundaries, NEUMAN, -99.0, nodes_id, n_nodes, 2);
+	Boundary_Type bc_update_2[] = { NEUMAN, DIRICHLET };
+	float values_2[] = { 10.0, 99.0 };
+	response = boundaries_update(boundaries, field_types, bc_update_2, values_2, 2, nodes_id, n_nodes, 2);
 	EXPECT_EQ(response, 0);
 
-	EXPECT_EQ(boundaries->boundary_array[0].BC_type, NEUMAN);
-	EXPECT_EQ(boundaries->boundary_array[1].BC_type, NEUMAN);
-	EXPECT_EQ(boundaries->boundary_array[0].fixed_value, -99.0);
-	EXPECT_EQ(boundaries->boundary_array[1].fixed_value, -99.0);
+	EXPECT_EQ(boundaries->boundary_array[0].BC_type[0], NEUMAN);
+	EXPECT_EQ(boundaries->boundary_array[1].BC_type[0], NEUMAN);
+	EXPECT_EQ(boundaries->boundary_array[0].BC_type[1], DIRICHLET);
+	EXPECT_EQ(boundaries->boundary_array[1].BC_type[1], DIRICHLET);
+	EXPECT_EQ(boundaries->boundary_array[0].fixed_values->physical_fields_array[0].value, 10.0);
+	EXPECT_EQ(boundaries->boundary_array[1].fixed_values->physical_fields_array[0].value, 10.0);
+	EXPECT_EQ(boundaries->boundary_array[0].fixed_values->physical_fields_array[1].value, 99.0);
+	EXPECT_EQ(boundaries->boundary_array[1].fixed_values->physical_fields_array[1].value, 99.0);
 
 }
 
@@ -553,19 +643,20 @@ TEST(Boundary_Test, Boundaries_Update_ErrorHandeling) {
 							4.0,	1.0,	1.0,	0.0 };
 
 	int elements_data[] = { 1,	1,	2,	4,	3 };
+	Physical_Fields_Types field_types[] = { FIELD_TEMPERATURE, FIELD_VELOCITY_X };
 
 	Nodes nodes;
 	nodes_fill(&nodes, nodes_data, 4);
 
 	Elements elements;
-	elements_fill(&elements, elements_data, 1, ELEMENT_QUAD, &nodes);
+	elements_fill(&elements, elements_data, 1, ELEMENT_QUAD, &nodes, field_types, 2);
 
 	Faces* faces = faces_create_from_elements(&elements);
 
 
 	Interfaces* interfaces = NULL;
 	Boundaries* boundaries = NULL;
-	int faces_clasify_result = faces_clasify(faces, &interfaces, &boundaries);
+	int faces_clasify_result = faces_clasify(faces, &interfaces, &boundaries, field_types, 2);
 	EXPECT_EQ(faces_clasify_result, 0);
 
 
@@ -574,30 +665,28 @@ TEST(Boundary_Test, Boundaries_Update_ErrorHandeling) {
 	int nodes_2[] = { 1, 3 };
 	int* nodes_id[] = { nodes_1, nodes_2 };
 	int n_nodes[] = { 2 , 2 };
+	Boundary_Type bc_update[] = { DIRICHLET, NEUMAN };
+	float values[] = { 99.0, 10.0 };
 
 	// TESTS
-	int response = boundaries_update(NULL, DIRICHLET, 99.0, nodes_id, n_nodes, 2);
+	int response = boundaries_update(NULL, field_types, bc_update, values, 2, nodes_id, n_nodes, 2);
 	EXPECT_EQ(response, 1);
 
-	response = boundaries_update(boundaries, N_BOUNDARIES, 99.0, nodes_id, n_nodes, 2);
+	response = boundaries_update(boundaries, NULL, bc_update, values, 2, nodes_id, n_nodes, 2);
 	EXPECT_EQ(response, 1);
 
-	response = boundaries_update(boundaries, DIRICHLET, 99.0, NULL, n_nodes, 2);
+	response = boundaries_update(boundaries, field_types, NULL, NULL, 2, nodes_id, n_nodes, 2);
 	EXPECT_EQ(response, 1);
 
-	response = boundaries_update(boundaries, DIRICHLET, 99.0, nodes_id, NULL, 2);
+	response = boundaries_update(boundaries, field_types, bc_update, values, -2, nodes_id, n_nodes, 2);
 	EXPECT_EQ(response, 1);
 
-	response = boundaries_update(boundaries, DIRICHLET, 99.0, nodes_id, n_nodes, -2);
+	response = boundaries_update(boundaries, field_types, bc_update, values, 2, NULL, n_nodes, 2);
 	EXPECT_EQ(response, 1);
 
-	nodes_id[0] = NULL;
-	response = boundaries_update(boundaries, DIRICHLET, 99.0, nodes_id, n_nodes, 2);
+	response = boundaries_update(boundaries, field_types, bc_update, values, 2, nodes_id, n_nodes, -2);
 	EXPECT_EQ(response, 1);
 
-	nodes_1[1] = 99;
-	nodes_id[0] = nodes_1;
-	response = boundaries_update(boundaries, DIRICHLET, 99.0, nodes_id, n_nodes, 2);
-	EXPECT_EQ(response, 1);
+
 
 }

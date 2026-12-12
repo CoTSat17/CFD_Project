@@ -39,6 +39,34 @@ int physical_field_update_value(Physical_Field* p_physical_field, double value) 
 
 
 
+int physical_field_type_from_string(Physical_Fields_Types* type, char string[]) {
+	/// ------------
+	/// CHECK INPUTS
+	/// ------------
+	if (type == NULL || string == NULL) return 1;
+
+	if (strcmp(string, "TEMP") == 0) {
+		*type = FIELD_TEMPERATURE;
+	}
+	else if (strcmp(string, "VEL_X") == 0) {
+		*type = FIELD_VELOCITY_X;
+	}
+	else if (strcmp(string, "VEL_Y") == 0) {
+		*type = FIELD_VELOCITY_Y;
+	}
+	else if (strcmp(string, "VEL_Z") == 0) {
+		*type = FIELD_VELOCITY_Z;
+	}
+	else {
+		return 1;
+	}
+
+	return 0;
+}
+
+
+
+
 
 
 int physical_fields_create(Physical_Fields** p_physical_fields, int n_types, Physical_Fields_Types field_types[]) {
@@ -89,7 +117,8 @@ Physical_Field* physical_fields_get_field(Physical_Fields* p_physical_fields, Ph
 	/// -------------
 	/// CHECK INPUTS
 	/// -------------
-	if (p_physical_fields == NULL || type >= N_FIELDS || type < 0) return NULL;
+	if (p_physical_fields == NULL ||
+		type >= N_FIELDS || type < 0) return NULL;
 
 
 
@@ -128,6 +157,29 @@ int physical_fields_update_field(Physical_Fields* p_physical_fields, Physical_Fi
 	if (uptade_response == 1) return 1;
 
 	return 0;
+}
+
+
+int physical_fields_update_fields(Physical_Fields* p_physical_fields, Physical_Fields_Types types[], double new_values[]) {
+	// ------------
+	// CHECK INPUTS 
+	// ------------
+	if (p_physical_fields == NULL || types == NULL || new_values == NULL) return 1;
+	
+
+	// --------------------------------
+	// FOR EACH OF THE PHYSICAL FIELDS UPTATE ITS VALUE
+	// --------------------------------
+	int n_fields = p_physical_fields->n_fields;
+	int response = 0;
+	for (int i = 0; i < n_fields; i++) {
+		// Find the corresponding field
+		response = physical_fields_update_field(p_physical_fields, types[i], new_values[i]);
+		if (response == 1) return 1;
+	}
+
+	return 0;
+
 }
 
 

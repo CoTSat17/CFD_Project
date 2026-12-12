@@ -66,13 +66,23 @@ int file_read(Nodes* nodes, Elements* elements, Materials* materials, Solver_Con
 			else return 1;
 
 			// process the info
-			if ( file_elements_preprocesser(file, elements, count, element_type, nodes) == 1) return 1;
+			if ( file_elements_preprocesser(file, elements, count, element_type, nodes, solver_config) == 1) return 1;
 
-			// create the interfaces and boudaries
+
+			// ----------------------------
+			// CREATE FACES AND BOUNDARIES
+			// ----------------------------
+			
+			// Create faces
 			faces = faces_create_from_elements(elements);
 			if (faces == NULL) return 1;
 
-			if (faces_clasify(faces, interfaces, boundaries) == 1) return 1;
+			// Get Fields
+			Physical_Fields_Types* field_types;
+			int n_fields;
+			if (solver_config_get_fields(solver_config, &field_types, &n_fields) == 1) return 1;
+
+			if (faces_clasify(faces, interfaces, boundaries, field_types, n_fields) == 1) return 1;
 
 		}
 
@@ -111,6 +121,7 @@ int file_read(Nodes* nodes, Elements* elements, Materials* materials, Solver_Con
 
 
 	}
+	return 0;
 }
 
 
@@ -151,7 +162,19 @@ int file_nodes_preprocesser(FILE* file, Nodes* nodes, int count) {
 
 
 
-int file_elements_preprocesser(FILE* file, Elements* elements, int count, Element_Types_Avialable element_type, Nodes* nodes) {
+int file_elements_preprocesser(FILE* file, Elements* elements, int count, Element_Types_Avialable element_type,
+	Nodes* nodes, Solver_Config* solver_struct) {
+	/// ------------
+	/// CHECK INPUTS
+	/// ------------
+	if (file == NULL ||
+		elements == NULL ||
+		count <= 0 ||
+		element_type >= N_ELEMENTS ||
+		nodes == NULL ||
+		solver_struct == NULL) return 1;
+
+
 
 	/// -----------------------------
 	/// RESERVE MEMORY FOR THE ARRAY
@@ -159,7 +182,7 @@ int file_elements_preprocesser(FILE* file, Elements* elements, int count, Elemen
 	/// For "count" elements is: n_nodes_per_element + 1
 	int n_ints = count * (element_type_data[element_type].n_nodes + 1);
 	int* element_data = (int*)malloc(n_ints * sizeof(int));
-	if (element_dist == NULL) return 1;
+	if (element_data == NULL) return 1;
 
 
 	/// -----------------
@@ -171,66 +194,118 @@ int file_elements_preprocesser(FILE* file, Elements* elements, int count, Elemen
 		fscanf_s(file, "%d", &element_data[i]);
 	}
 
+
+	/// -----------------
+	/// GET PHYSICAL FIELDS
+	/// -----------------
+	Physical_Fields_Types* field_types;
+	int n_fields;
+	if ( solver_config_get_fields(solver_struct, &field_types, &n_fields) == 1) return 1;
+
 	/// -----------------
 	/// FILL ELEMENTS ARRAY
 	/// -----------------
 	/// With the array that stores the file data,
 	/// fill the previously created "elements" struct
-	if ( elements_fill(elements, element_data, count, element_type, nodes) == 1) return 1;
+	if ( elements_fill(elements, element_data, count, element_type, nodes, field_types, n_fields) == 1) return 1;
 	free(element_data);
-
+	free(field_types);
 	return 0;
 }
 
 
-int file_boundaries_proprocesser(FILE* file, Boundaries* boundaries_struct, int count) {
+int file_boundaries_proprocesser(FILE* file, Boundaries* boundaries_struct, int n_boundaries) {
 	// --------------------------------------
 	// ITERATE THROUGH EACH OF THE BOUNDARIES
 	// --------------------------------------
-	for (int i = 0; i < count; i++) {
+	for (int i = 0; i < n_boundaries; i++) {
 		// ------------------------------
 		// READ THE DATA OF THE BOUNDARY
 		// ------------------------------
 
-		// READ THE TYPE OF BOUNDARY
-		char type[256];
-		fscanf_s(file, "%s", type, (unsigned)sizeof(type));
-
-		Boundary_Type bc_type;
-		if (strcmp(type, "DIRICHLET") == 0) {
-			bc_type = DIRICHLET;
-		}
-		else if (strcmp(type, "NEUMAN") == 0) {
-			bc_type = NEUMAN;
-		}
-		else {
-			return;
-		}
-
-		// READ THE TYPE OF BOUNDARY
-		float value;
-		fscanf_s(file, "%f", &value);
+		int n_fields;
+		// READ THE NUMBER OF FIELDS
+		fscanf_s(file, "%d", &n_fields);
 
 
+		int n_faces;
 		// READ THE NUMBER OF FACES
-		int n_faces_in_boundary;
-		fscanf_s(file, "%d", &n_faces_in_boundary);
+		fscanf_s(file, "%d", &n_faces);
 
-		// READ THE IDs OF THE NODES THAT FORM EACH FACE
-		int** nodes_id_values = (int**)calloc(n_faces_in_boundary, sizeof(int*));
-		if (nodes_id_values == 1) return 1;
 
-		int* n_nodes_per_bc = (int*)calloc(n_faces_in_boundary, sizeof(int));
-		if (nodes_id_values == 1) {
+		// ------------------------------
+		/// READ THE BC FOR EACH FIELD
+		// ------------------------------
+
+		// save the field types in an array
+		Physical_Fields_Types* field_types = calloc(n_fields, sizeof(Physical_Fields_Types));
+		if (field_types == NULL) return 1;
+		// save bc_type in an array
+		Boundary_Type* bc_type = calloc(n_fields, sizeof(Boundary_Type));
+		if (bc_type == NULL) {
+			free(field_types);
+			return 1;
+		}
+		// save bc_type in an array
+		float* bc_value = calloc(n_fields, sizeof(float));
+		if (bc_value == NULL) {
+			free(field_types);
+			free(bc_type);
+			return 1;
+		}
+
+		// Read the values and save in the arrays
+		for (int j = 0; j < n_fields; j++) {
+
+			// READ THE TYPE OF FIELD
+			char field_type[256];
+			fscanf_s(file, "%s", field_type, (unsigned)sizeof(field_type));
+
+			if ( physical_field_type_from_string(&field_types[j], field_type) == 1 ) return 1;
+
+
+			// READ THE TYPE OF BOUNDARY
+			char type[256];
+			fscanf_s(file, "%s", type, (unsigned)sizeof(type));
+
+			if (strcmp(type, "DIRICHLET") == 0) {
+				bc_type[j] = DIRICHLET;
+			}
+			else if (strcmp(type, "NEUMAN") == 0) {
+				bc_type[j] = NEUMAN;
+			}
+			else {
+				return 1;
+			}
+
+
+			// READ THE VALUE OF BOUNDARY
+			fscanf_s(file, "%f", bc_value);
+
+
+		}
+
+
+		// ------------------------------
+		/// READ THE IDs OF THE NODES THAT FORM EACH FACE
+		// ------------------------------
+
+		// Allocate the memory for the array of ids
+		int** nodes_id_values = (int**)calloc(n_faces, sizeof(int*));
+		if (nodes_id_values == NULL) return 1;
+
+		// Save the number of ids per face in a array
+		int* n_nodes_per_bc = (int*)calloc(n_faces, sizeof(int));
+		if (nodes_id_values == NULL) {
 			free(nodes_id_values);
 			return 1;
 		}
 
-
-		int response = read_numbers(file, n_faces_in_boundary, nodes_id_values, n_nodes_per_bc);
+		// Read the values
+		int response = read_numbers(file, n_faces, nodes_id_values, n_nodes_per_bc);
 		if (response == 1) {
 			// FREE VALUES
-			for (int j = 0; j < n_faces_in_boundary; j++) {
+			for (int j = 0; j < n_faces; j++) {
 				free(nodes_id_values[j]);
 				nodes_id_values[j] = NULL;
 			}
@@ -241,12 +316,17 @@ int file_boundaries_proprocesser(FILE* file, Boundaries* boundaries_struct, int 
 			return 1;
 		}
 
+		/// ----------------------------
+		/// UPDATE THE BC FOR ALL FIELDS
+		/// ----------------------------
+		// Send a list of the Fields to update, the BC_type and value for each & the nodes affected
+		int update_response = boundaries_update(boundaries_struct, field_types, bc_type, bc_value, n_fields,
+			nodes_id_values, n_nodes_per_bc, n_faces);
 
-
-		int update_response = boundaries_update(boundaries_struct, bc_type, value, nodes_id_values, n_nodes_per_bc, n_faces_in_boundary);
-
+		/// ----------
 		// FREE VALUES
-		for (int j = 0; j < n_faces_in_boundary; j++) {
+		/// ----------
+		for (int j = 0; j < n_faces; j++) {
 			free(nodes_id_values[j]);
 			nodes_id_values[j] = NULL;
 		}
@@ -254,8 +334,11 @@ int file_boundaries_proprocesser(FILE* file, Boundaries* boundaries_struct, int 
 		nodes_id_values = NULL;
 		free(n_nodes_per_bc);
 		n_nodes_per_bc = NULL;
+		free(field_types);
+		free(bc_type);
+		free(bc_value);
 
-		if (update_response == 1) return;
+		if (update_response == 1) return 1;
 
 	}
 
@@ -265,40 +348,63 @@ int file_boundaries_proprocesser(FILE* file, Boundaries* boundaries_struct, int 
 
 
 
-int file_elements_initial_values(FILE* file, Elements* elements, int count) {
-	/// -----------------------------
-	/// RESERVE MEMORY FOR THE ARRAY
-	/// -----------------------------
-	/// For "count" elements is: 2
-	int n_floats = count * (2);
-	float* init_value_data = (float*)malloc(n_floats * sizeof(float));
-	if (init_value_data == 1) return 1;
+int file_elements_initial_values(FILE* file, Elements* elements, int n_fields) {
+	// --------------------------------------
+	// ITERATE THROUGH EACH OF THE FIELDS
+	// --------------------------------------
+	for (int i = 0; i < n_fields; i++) {
+		// -------------
+		// READ THE DATA 
+		// -------------
 
 
-	/// -----------------
-	/// PROCESS EACH LINE
-	/// -----------------
-	/// The data is stored in a array thats used later
-	
-	for (int i = 0; i < n_floats; i++) {
-		fscanf_s(file, "%f", &init_value_data[i]);
-	}
+		// READ THE TYPE OF FIELD
+		Physical_Fields_Types field_type;
+		char field_type_char[256];
+		fscanf_s(file, "%s", field_type_char, (unsigned)sizeof(field_type_char));
+
+		if (physical_field_type_from_string(&field_type, field_type_char) == 1) return 1;
+
+		// READ THE NUMBER OF ELEMENTS
+		int n_elemenents;
+		fscanf_s(file, "%d", &n_elemenents);
 
 
-	/// ----------------------------------------
-	/// APPLY THE INITIAL VALUE TO THE ELEMENTS
-	/// ----------------------------------------
-	/// With the array that stores the inital values,
-	/// fill the previously created "elements" struct
 
-	if (elements_init_conditions(elements, init_value_data) == 1) {
+		/// -----------------------------
+		/// RESERVE MEMORY FOR THE VALUES
+		/// -----------------------------
+		/// For "count" elements is: 2 {id, value}
+		int n_floats = n_elemenents * (2);
+		float* init_value_data = (float*)calloc(n_floats, sizeof(float));
+		if (init_value_data == NULL) return 1;
+
+
+		/// -----------------
+		/// PROCESS EACH LINE
+		/// -----------------
+		/// Save the values in the array
+		for (int j = 0; j < n_floats; j++) {
+			fscanf_s(file, "%f", &init_value_data[j]);
+		}
+
+
+		/// ----------------------------------------
+		/// APPLY THE INITIAL VALUE TO THE ELEMENTS
+		/// ----------------------------------------
+		/// With the array that stores the inital values,
+		/// fill the previously created "elements" struct
+
+		if (elements_init_conditions(elements, field_type, init_value_data, n_elemenents) == 1) {
+			free(init_value_data);
+			return 1;
+		}
+
 		free(init_value_data);
-		return 1;
-	}
-	
-	free(init_value_data);
-	return 0;
 
+	}
+
+	return 0;
 }
 
 
@@ -345,8 +451,8 @@ int file_solver_proprocesser(FILE* file, Solver_Config* solver_struct) {
 	/// -----------------------------
 	/// RESERVE MEMORY FOR THE ARRAY
 	/// -----------------------------
-	/// There are 3 values
-	int n_floats = 3;
+	/// There are 4 values
+	int n_floats = 4;
 	float* solver_data = (float*)malloc(n_floats * sizeof(float));
 	if (solver_data == NULL) return 1;
 
@@ -363,7 +469,7 @@ int file_solver_proprocesser(FILE* file, Solver_Config* solver_struct) {
 	/// -----------------
 	/// FILL SOLVER CONFIG
 	/// -----------------
-	if (fill_solver_config(solver_struct, solver_data) == 1) {
+	if (solver_config_fill(solver_struct, solver_data) == 1) {
 		free(solver_data);
 		return 1;
 	}

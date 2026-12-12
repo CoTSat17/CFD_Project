@@ -122,5 +122,8 @@ Face* faces_search_id(Faces* faces_struct, int face_id);
 /// <param name="faces">Array of faces to be clasified</param>
 /// <param name="interfaces_struct">Struct where interfaces will be stored</param>
 /// <param name="boundaries_struct">Struct where boundaries will be stored</param>
+/// <param name="pyhsical_field_types">Array with the Physical fields</param>
+/// <param name="n_fields">Number of Physical fields in the array</param>
 /// <returns> 0: OK  ||  1: ERROR </returns>
-int faces_clasify(Faces* faces, Interfaces** interfaces_struct, Boundaries** boundaries_struct);
+int faces_clasify(Faces* faces, Interfaces** interfaces_struct, Boundaries** boundaries_struct,
+	Physical_Fields_Types* pyhsical_field_types, int n_fields);

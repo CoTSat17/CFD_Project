@@ -27,13 +27,10 @@
     <ClCompile Include="Source\element.c">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="Source\faces.c">
+    <ClCompile Include="Source\flux.c">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="Source\interface.c">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="Headers\boundary_conditions.h">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="Source\boundary_conditions.c">
@@ -52,6 +49,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="Source\physical_fields.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\faces.c">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>
@@ -88,6 +88,12 @@
     </ClInclude>
     <ClInclude Include="Headers\physical_fields.h">
       <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="Headers\flux.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="Headers\boundary_conditions.h">
+      <Filter>Source Files</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
